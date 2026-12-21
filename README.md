@@ -62,10 +62,23 @@ One keypress changes the colors, borders, terminal, notifications, lock screen a
 
 ## Install
 
-The installer is not written yet. Whiteout is built for Fedora 44 and 45 with Hyprland and Quickshell from the [`nett00n/hyprland`](https://copr.fedorainfracloud.org/coprs/nett00n/hyprland/) COPR.
+The one-command installer is not written yet. For now, follow the [manual steps](docs/installation.md). Whiteout is built for Fedora 44 and 45 with Hyprland from the [`nett00n/hyprland`](https://copr.fedorainfracloud.org/coprs/nett00n/hyprland/) COPR.
 
 > [!NOTE]
 > Wallpapers are read from `~/Pictures/Wallpapers`. Put your images there, or they will not show up in the picker.
+
+## Documentation
+
+| | |
+| --- | --- |
+| [Install](docs/installation.md) | Requirements, packages, step by step |
+| [Keys](docs/keybinds.md) | Every shortcut |
+| [Theming](docs/theming.md) | Palettes, modes, adding an app |
+| [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
+| [Screenshots](docs/screenshots.md) | Four ways to capture |
+| [Desktop](docs/desktop.md) | Lock, idle, notifications, clipboard, monitors |
+| [Help](docs/troubleshooting.md) | Problems and fixes |
+| [Contribute](docs/contributing.md) | Layout, testing, roadmap |
 
 ## Layout
 

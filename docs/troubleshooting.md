@@ -1,0 +1,162 @@
+<a id="top"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/strip-dark.svg">
+  <img alt="" src="images/strip-light.svg" width="100%">
+</picture>
+
+<p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
+<p align="center"><sub>[Docs](README.md) · [Install](installation.md) · [Keys](keybinds.md) · [Theming](theming.md) · [Wallpapers](wallpapers.md) · [Screenshots](screenshots.md) · [Desktop](desktop.md) · [Help](troubleshooting.md) · [Contribute](contributing.md)</sub></p>
+
+# Help
+
+*Problems we have hit, and how to fix them.*
+
+Find your symptom, run the fix. If nothing here helps, jump to [Reporting a problem](#reporting-a-problem).
+
+## Hyprland shows an error bar after a reload
+
+The message names the file and line. It is usually a typo in a file under `~/.config/hypr/modules/`. Fix that line, or go back to the backup from the install:
+
+```bash
+rm -rf ~/.config/hypr && cp -a ~/.config/hypr.bak ~/.config/hypr
+```
+
+## Hyprland ignores my `hyprland.conf`
+
+Hyprland 0.57 no longer reads `hyprland.conf`. Its configuration is `~/.config/hypr/hyprland.lua`. See [Contribute](contributing.md#the-lua-config-in-two-minutes).
+
+## I am stuck on the lock screen
+
+Press `Ctrl` + `Alt` + `F3`, log in, run `pkill -USR1 hyprlock`, then switch back to the desktop (`Ctrl` + `Alt` + `F1` to `F4`; one of them is your session).
+
+## `whiteout-theme: command not found`
+
+`~/.local/bin` is not on your path, or the install step was skipped. Run `ls ~/.local/bin/whiteout-*`. If the files exist, log out and back in; if not, repeat step 5 of [Install](installation.md).
+
+## No sound
+
+Check the output device and volume:
+
+```bash
+wpctl status
+wpctl set-mute @DEFAULT_AUDIO_SINK@ 0
+wpctl set-volume @DEFAULT_AUDIO_SINK@ 70%
+```
+
+If the wrong device is the default, open `pavucontrol` and pick the right one under Output Devices.
+
+## Brave or Chrome lost all my logins
+
+**Cause.** Chromium-based browsers keep their encryption key in a different place depending on the desktop. Under KDE they use KWallet; under Hyprland they pick another store, cannot decrypt the old cookies, and you are logged out.
+
+**Fix.** Tell the browser to use KWallet. For Brave:
+
+```bash
+mkdir -p ~/.local/share/applications
+cp /usr/share/applications/brave-browser.desktop ~/.local/share/applications/
+sed -i -E 's|^(Exec=[^ ]+)|\1 --password-store=kwallet6|' ~/.local/share/applications/brave-browser.desktop
+grep ^Exec ~/.local/share/applications/brave-browser.desktop
+```
+
+Run the `sed` line only once. Other Chromium browsers work the same way with their own `.desktop` file. Passwords saved in the browser usually survive; login cookies may need one fresh sign-in.
+
+> [!WARNING]
+> Do not click "reset sync" in Brave to fix this. It removes the sync data on the server.
+
+## KWallet asks for a password at every login
+
+KWallet can unlock by itself with your login password. For that:
+
+- The wallet is named `kdewallet` and its password is **exactly your login password**. Change it in `kwalletmanager6` (Change Password).
+- You log in by typing your password. **Auto-login cannot unlock it.**
+- The unlock helper runs at login. Whiteout starts it in `modules/autostart.lua`.
+- The login manager loads the KWallet module. Check:
+
+```bash
+grep -ril kwallet /etc/pam.d /usr/lib/pam.d
+journalctl -b | grep -iE "pam_kwallet|kwalletd6" | tail
+```
+
+Make a copy before changing the wallet: `cp -a ~/.local/share/kwalletd ~/kwalletd-backup`. A wrong password does not delete the wallet.
+
+## File pickers or screen sharing do not work
+
+Check the services:
+
+```bash
+systemctl --user is-active graphical-session.target xdg-desktop-portal
+```
+
+If `graphical-session.target` says `inactive`, the portal cannot start ("dependency failed"). Whiteout starts the target at login. To start it now:
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp config/systemd/user/whiteout-session.target ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user start whiteout-session.target
+```
+
+Also make sure `xdg-desktop-portal-hyprland` and `xdg-desktop-portal-gtk` are installed.
+
+## Notifications look wrong, or mako will not start
+
+If you see a big window instead of small cards, or mako prints `Failed to acquire service name`, another program already owns notifications. Find it:
+
+```bash
+busctl --user status org.freedesktop.Notifications | grep -E "^(PID|Comm)"
+```
+
+If it is `mako`, it is already running and fine. If it is something else, stop that program (or stop it from starting under Hyprland), then run `mako &`.
+
+## The Hyprland mascot flashes during a mode switch
+
+`force_default_wallpaper` in `modules/look.lua` must be `0`. Copy the current `look.lua` to `~/.config/hypr/modules/` and run `hyprctl reload`.
+
+## The cursor size did not change
+
+Environment variables only apply at login. Use the live commands in [Desktop](desktop.md#cursor).
+
+## `Super` + `W` does nothing
+
+There is no file chooser. Run `whiteout-wallpaper check`; if it reports `NONE`, run `sudo dnf install zenity`.
+
+## The wallpaper does not change
+
+```bash
+pgrep -a hyprpaper
+whiteout-wallpaper apply
+```
+
+If it prints `could not reach hyprpaper`, check that hyprpaper is installed (`sudo dnf install hyprpaper`) and that you are running this inside a Hyprland session.
+
+## Window borders do not change color after a switch
+
+```bash
+ls ~/.config/hypr/whiteout-colors.lua
+whiteout-theme render
+hyprctl reload
+```
+
+If the file is missing, run `whiteout-theme black` or `white` once. If the file exists and the borders still do not follow the mode after a switch, please report it.
+
+## Wifi or Bluetooth disappear after suspend
+
+Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is a driver problem, not caused by Whiteout, and there is **no confirmed fix yet**. Whiteout does not suspend automatically, so it only happens if you suspend yourself.
+
+## Reporting a problem
+
+Open an issue on GitHub with the output of:
+
+```bash
+cat /etc/fedora-release
+hyprctl version | head -3
+whiteout-theme check
+whiteout-wallpaper check
+journalctl --user -b --no-pager | tail -40
+```
+
+Add what you pressed and what you expected. A screenshot helps.
+
+---
+
+<p align="center"><sub>← [Desktop](desktop.md) &nbsp;·&nbsp; [Back to top](#top) &nbsp;·&nbsp; [Contribute](contributing.md) →</sub></p>

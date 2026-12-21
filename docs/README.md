@@ -1,0 +1,55 @@
+<a id="top"></a>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/strip-dark.svg">
+  <img alt="" src="images/strip-light.svg" width="100%">
+</picture>
+
+<p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
+<p align="center"><sub>[Docs](README.md) · [Install](installation.md) · [Keys](keybinds.md) · [Theming](theming.md) · [Wallpapers](wallpapers.md) · [Screenshots](screenshots.md) · [Desktop](desktop.md) · [Help](troubleshooting.md) · [Contribute](contributing.md)</sub></p>
+
+# Documentation
+
+*Everything about installing, using and changing Whiteout.*
+
+Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarctica) and **black** (dense forest at night). These pages are written for Fedora 44 and 45 with Hyprland 0.57.
+
+## I want to...
+
+| I want to | Go to |
+| --- | --- |
+| Install Whiteout | [Install](installation.md) |
+| See every keyboard shortcut | [Keys](keybinds.md) |
+| Change colors, or add a new app to the theme | [Theming](theming.md) |
+| Change or add wallpapers | [Wallpapers](wallpapers.md) |
+| Take screenshots | [Screenshots](screenshots.md) |
+| Tune the lock screen, idle timers, notifications, monitor or gaps | [Desktop](desktop.md) |
+| Fix something that is not working | [Help](troubleshooting.md) |
+| Change the code or send a pull request | [Contribute](contributing.md) |
+
+## Pages
+
+**Start**
+- [Install](installation.md): requirements, packages, step-by-step setup, updating and undoing
+- [Keys](keybinds.md): every shortcut and how to change them
+
+**Customize**
+- [Theming](theming.md): how the two modes work, palettes, adding your own app
+- [Wallpapers](wallpapers.md): the wallpaper folder, the picker, per-mode wallpapers
+
+**Everyday use**
+- [Screenshots](screenshots.md): four ways to capture, where files go
+- [Desktop](desktop.md): lock screen, idle, notifications, clipboard history, monitors, cursor, look and feel
+
+**Help**
+- [Help](troubleshooting.md): problems we have hit and how to fix them
+- [Contribute](contributing.md): repo layout, testing, commit style, roadmap
+
+## How these pages are written
+
+- Commands are meant to be copied as shown, and run from the repository folder unless a page says otherwise.
+- Callouts mark what matters: **Note** for good-to-know, **Tip** for shortcuts, **Warning** for things that can cost you data or lock you out.
+- Anything not finished yet is marked *planned*. If a page does not say planned, it works today.
+
+---
+
+<p align="center"><sub>[Back to top](#top) &nbsp;·&nbsp; [Install](installation.md) →</sub></p>
