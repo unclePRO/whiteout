@@ -1,0 +1,190 @@
+// Battery icon with a fill level (and a bolt while charging). It hides itself on a desktop.
+// Click for the percentage, time left, health and the power mode.
+import Quickshell.Services.UPower
+import QtQuick
+
+BarButton {
+    id: root
+
+    readonly property var bat: UPower.displayDevice
+    readonly property bool present: bat !== null && bat.isPresent && bat.type === UPowerDeviceType.Battery
+    readonly property real level: present ? bat.percentage : 0
+    readonly property bool charging: present && (bat.state === UPowerDeviceState.Charging || bat.state === UPowerDeviceState.FullyCharged)
+    readonly property bool low: present && !charging && level <= 0.15
+
+    visible: present
+    width: present ? 34 : 0
+    height: 26
+    active: panel.open
+
+    readonly property color tint: low ? Theme.danger : (charging ? Theme.success : Theme.text)
+
+    function fmt(seconds) {
+        if (!seconds || seconds <= 0)
+            return "";
+        const h = Math.floor(seconds / 3600);
+        const m = Math.round((seconds % 3600) / 60);
+        return h > 0 ? h + " h " + m + " min" : m + " min";
+    }
+
+    // the battery, drawn as shapes so the fill can grow
+    Item {
+        anchors.centerIn: parent
+        width: 22
+        height: 12
+
+        Rectangle {
+            id: shell
+            width: 20
+            height: 12
+            radius: 3
+            color: "transparent"
+            border.width: 1.5
+            border.color: root.tint
+        }
+        Rectangle {
+            x: 20.5
+            y: 4
+            width: 2
+            height: 4
+            radius: 1
+            color: root.tint
+        }
+        Rectangle {
+            x: 2.5
+            y: 2.5
+            height: 7
+            radius: 1.5
+            width: Math.max(2, 15 * root.level)
+            color: root.tint
+            Behavior on width {
+                NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
+            }
+        }
+        Icon {
+            visible: root.charging
+            anchors.centerIn: shell
+            size: 11
+            name: "bolt"
+            // dark bolt on the filled part, readable on both modes
+            color: Theme.bg
+        }
+    }
+
+    onClicked: panel.open = !panel.open
+
+    DropPanel {
+        id: panel
+        anchor.item: root
+        panelWidth: 260
+
+        Column {
+            width: parent.width
+            spacing: 8
+
+            Row {
+                spacing: 10
+                Text {
+                    text: Math.round(root.level * 100) + "%"
+                    color: root.tint
+                    font.pixelSize: 26
+                    font.bold: true
+                }
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    Text {
+                        text: {
+                            if (!root.present)
+                                return "";
+                            switch (root.bat.state) {
+                            case UPowerDeviceState.Charging: return "Charging";
+                            case UPowerDeviceState.FullyCharged: return "Fully charged";
+                            case UPowerDeviceState.Discharging: return "On battery";
+                            default: return "Not charging";
+                            }
+                        }
+                        color: Theme.text
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        readonly property string t: root.present ? root.fmt(root.charging ? root.bat.timeToFull : root.bat.timeToEmpty) : ""
+                        visible: t !== ""
+                        text: t + (root.charging ? " until full" : " left")
+                        color: Theme.textMuted
+                        font.pixelSize: 12
+                    }
+                }
+            }
+
+            Item {
+                width: parent.width
+                height: 16
+                visible: root.present && root.bat.healthSupported
+                Text {
+                    text: "Battery health"
+                    color: Theme.textMuted
+                    font.pixelSize: 12
+                }
+                Text {
+                    anchors.right: parent.right
+                    text: root.present ? Math.round(root.bat.healthPercentage) + "%" : ""
+                    color: Theme.text
+                    font.pixelSize: 12
+                    font.bold: true
+                }
+            }
+
+            Rectangle {
+                visible: modes.visible
+                width: parent.width
+                height: 1
+                color: Theme.border
+            }
+
+            // power mode (needs power-profiles-daemon, which Fedora installs by default)
+            Column {
+                id: modes
+                width: parent.width
+                spacing: 6
+                visible: PowerProfiles.hasPerformanceProfile || PowerProfiles.profile !== undefined
+
+                Text {
+                    text: "Power mode"
+                    color: Theme.textMuted
+                    font.pixelSize: 12
+                }
+
+                Row {
+                    spacing: 6
+                    Repeater {
+                        model: [
+                            { label: "Saver", value: PowerProfile.PowerSaver },
+                            { label: "Balanced", value: PowerProfile.Balanced },
+                            { label: "Performance", value: PowerProfile.Performance }
+                        ]
+
+                        delegate: BarButton {
+                            id: mode
+                            required property var modelData
+                            readonly property bool usable: modelData.value !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
+                            width: (modes.width - 12) / 3
+                            height: 28
+                            cornerRadius: 6
+                            active: PowerProfiles.profile === modelData.value
+                            visible: usable
+                            onClicked: PowerProfiles.profile = modelData.value
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: mode.modelData.label
+                                color: mode.active ? Theme.accent : Theme.text
+                                font.pixelSize: 12
+                                font.bold: mode.active
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

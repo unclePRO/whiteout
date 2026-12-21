@@ -1,0 +1,22 @@
+#!/bin/sh
+# whiteout-cpu-temp: print the file that holds the CPU temperature (in thousandths of a degree).
+# Used by the bar. The sensor has a different name on Intel, AMD and other machines, so look for it.
+for d in /sys/class/hwmon/hwmon*; do
+  case "$(cat "$d/name" 2>/dev/null)" in
+    coretemp | k10temp | zenpower)
+      if [ -r "$d/temp1_input" ]; then
+        echo "$d/temp1_input"
+        exit 0
+      fi
+      ;;
+  esac
+done
+for z in /sys/class/thermal/thermal_zone*; do
+  case "$(cat "$z/type" 2>/dev/null)" in
+    x86_pkg_temp | acpitz | cpu*)
+      echo "$z/temp"
+      exit 0
+      ;;
+  esac
+done
+exit 0

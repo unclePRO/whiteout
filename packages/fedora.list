@@ -12,6 +12,8 @@ brightnessctl                 brightnessctl
 playerctl                     playerctl
 libnotify                     notify-send
 wireplumber                   wpctl
+upower                        upower
+NetworkManager                nmcli
 dbus-tools                    dbus-update-activation-environment
 xdg-desktop-portal-gtk
 qt6-qtwayland

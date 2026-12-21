@@ -1,0 +1,319 @@
+// One network icon, like Windows: the connection you are actually using. Ethernet wins when a cable is
+// plugged in, otherwise Wi-Fi with its signal strength, otherwise "offline". Click for a dropdown that
+// lists both the wired connection and the Wi-Fi networks.
+import Quickshell
+import Quickshell.Networking
+import QtQuick
+
+BarButton {
+    id: root
+
+    width: 30
+    height: 26
+    active: panel.open
+
+    function list(model) { // the model's items as a plain array
+        return model ? Array.from(model.values) : [];
+    }
+
+    readonly property var devices: list(Networking.devices)
+    readonly property var wiredDevices: devices.filter(d => d.type === DeviceType.Wired)
+    readonly property var wifiDevice: devices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property bool wiredUp: wiredDevices.some(d => d.state === ConnectionState.Connected)
+    readonly property var wifiNetworks: wifiDevice
+        ? list(wifiDevice.networks).sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
+        : []
+    readonly property var wifiActive: wifiNetworks.find(n => n.connected) ?? null
+    readonly property bool wifiUp: wifiActive !== null
+    readonly property int level: wifiUp ? Math.max(1, Math.min(3, Math.ceil(wifiActive.signalStrength * 3))) : 0
+
+    function iconFor(strength) { // icon name for a signal strength 0..1
+        return "wifi" + Math.max(1, Math.min(3, Math.ceil(strength * 3)));
+    }
+
+    Icon {
+        anchors.centerIn: parent
+        size: 18
+        color: (root.wiredUp || root.wifiUp) ? Theme.text : Theme.textMuted
+        name: root.wiredUp ? "ethernet" : (root.wifiUp ? "wifi" + root.level : "wifiOff")
+    }
+
+    onClicked: panel.open = !panel.open
+
+    // Look for networks only while the dropdown is open.
+    Binding {
+        target: root.wifiDevice
+        property: "scannerEnabled"
+        value: panel.open
+        when: root.wifiDevice !== null
+    }
+
+    DropPanel {
+        id: panel
+        anchor.item: root
+        panelWidth: 300
+
+        Column {
+            width: parent.width
+            spacing: 6
+
+            // header: title and the Wi-Fi switch
+            Item {
+                width: parent.width
+                height: 24
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Network"
+                    color: Theme.text
+                    font.pixelSize: 14
+                    font.bold: true
+                }
+
+                Row {
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                    }
+                    spacing: 8
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Wi-Fi"
+                        color: Theme.textMuted
+                        font.pixelSize: 12
+                    }
+
+                    Rectangle {
+                        id: sw
+                        width: 34
+                        height: 18
+                        radius: 9
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Networking.wifiEnabled ? Theme.accent : Theme.border
+                        Behavior on color {
+                            ColorAnimation { duration: 140 }
+                        }
+
+                        Rectangle {
+                            width: 14
+                            height: 14
+                            radius: 7
+                            y: 2
+                            x: Networking.wifiEnabled ? parent.width - width - 2 : 2
+                            color: Networking.wifiEnabled ? Theme.accentContrast : Theme.textMuted
+                            Behavior on x {
+                                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+                        }
+                    }
+                }
+            }
+
+            // wired connections
+            Repeater {
+                model: root.wiredDevices
+
+                delegate: Item {
+                    id: wiredRow
+                    required property var modelData
+                    width: parent.width
+                    height: 28
+
+                    Icon {
+                        id: wiredIcon
+                        anchors.verticalCenter: parent.verticalCenter
+                        size: 16
+                        name: "ethernet"
+                        color: wiredRow.modelData.state === ConnectionState.Connected ? Theme.text : Theme.textMuted
+                    }
+                    Text {
+                        anchors {
+                            left: wiredIcon.right
+                            leftMargin: 10
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: "Wired (" + wiredRow.modelData.name + ")"
+                        color: Theme.text
+                        font.pixelSize: 13
+                    }
+                    Text {
+                        anchors {
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: wiredRow.modelData.state === ConnectionState.Connected ? "Connected" : "No cable"
+                        color: wiredRow.modelData.state === ConnectionState.Connected ? Theme.success : Theme.textMuted
+                        font.pixelSize: 12
+                    }
+                }
+            }
+
+            Rectangle {
+                visible: root.wiredDevices.length > 0 && root.wifiDevice !== null
+                width: parent.width
+                height: 1
+                color: Theme.border
+            }
+
+            Text {
+                visible: root.wifiDevice !== null && !Networking.wifiEnabled
+                text: "Wi-Fi is off"
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
+
+            Text {
+                visible: root.wifiDevice === null && root.wiredDevices.length === 0
+                text: "No network devices found"
+                color: Theme.textMuted
+                font.pixelSize: 12
+            }
+
+            // Wi-Fi networks (the strongest first, the one you are on at the top)
+            Repeater {
+                model: Networking.wifiEnabled ? root.wifiNetworks.slice(0, 8) : []
+
+                delegate: Column {
+                    id: net
+                    required property var modelData
+                    property bool askPassword: false
+                    width: parent.width
+                    spacing: 4
+
+                    readonly property bool secured: modelData.security !== WifiSecurityType.Open
+
+                    BarButton {
+                        width: parent.width
+                        height: 30
+                        cornerRadius: 5
+                        onClicked: {
+                            if (net.modelData.connected)
+                                net.modelData.disconnect();
+                            else if (net.modelData.known || !net.secured)
+                                net.modelData.connect();
+                            else
+                                net.askPassword = !net.askPassword;
+                        }
+
+                        Icon {
+                            id: netIcon
+                            anchors {
+                                left: parent.left
+                                leftMargin: 8
+                                verticalCenter: parent.verticalCenter
+                            }
+                            size: 16
+                            name: root.iconFor(net.modelData.signalStrength)
+                            color: net.modelData.connected ? Theme.accent : Theme.text
+                        }
+                        Text {
+                            anchors {
+                                left: netIcon.right
+                                leftMargin: 10
+                                right: tag.left
+                                rightMargin: 8
+                                verticalCenter: parent.verticalCenter
+                            }
+                            elide: Text.ElideRight
+                            text: net.modelData.name
+                            color: Theme.text
+                            font.pixelSize: 13
+                            font.bold: net.modelData.connected
+                        }
+                        Row {
+                            id: tag
+                            anchors {
+                                right: parent.right
+                                rightMargin: 8
+                                verticalCenter: parent.verticalCenter
+                            }
+                            spacing: 6
+                            Text {
+                                visible: net.modelData.connected || net.modelData.state === ConnectionState.Connecting
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: net.modelData.connected ? "Connected" : "Connecting…"
+                                color: net.modelData.connected ? Theme.success : Theme.textMuted
+                                font.pixelSize: 11
+                            }
+                            Icon {
+                                visible: net.secured
+                                anchors.verticalCenter: parent.verticalCenter
+                                size: 12
+                                name: "lock"
+                                color: Theme.textMuted
+                            }
+                        }
+                    }
+
+                    // password prompt for a new, protected network
+                    Rectangle {
+                        visible: net.askPassword
+                        width: parent.width
+                        height: 30
+                        radius: 5
+                        color: Theme.surfaceAlt
+                        border.width: 1
+                        border.color: Theme.border
+
+                        TextInput {
+                            id: pass
+                            anchors {
+                                left: parent.left
+                                leftMargin: 10
+                                right: go.left
+                                rightMargin: 6
+                                verticalCenter: parent.verticalCenter
+                            }
+                            echoMode: TextInput.Password
+                            color: Theme.text
+                            font.pixelSize: 13
+                            clip: true
+                            onAccepted: go.submit()
+
+                            Text {
+                                visible: pass.text === ""
+                                text: "Password"
+                                color: Theme.textMuted
+                                font.pixelSize: 13
+                            }
+                        }
+
+                        BarButton {
+                            id: go
+                            width: 56
+                            height: 22
+                            cornerRadius: 4
+                            anchors {
+                                right: parent.right
+                                rightMargin: 4
+                                verticalCenter: parent.verticalCenter
+                            }
+                            function submit() {
+                                if (pass.text !== "") {
+                                    net.modelData.connectWithPsk(pass.text);
+                                    pass.text = "";
+                                    net.askPassword = false;
+                                }
+                            }
+                            onClicked: submit()
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Connect"
+                                color: Theme.accent
+                                font.pixelSize: 11
+                                font.bold: true
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
