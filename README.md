@@ -1,46 +1,84 @@
-# Whiteout
+<div align="center">
 
-**Blizzard-white or dark-forest black. One keybind. Hyprland + Quickshell for Fedora.**
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+  <img alt="Whiteout" src="docs/images/banner-light.svg" width="100%">
+</picture>
 
-Whiteout is a Hyprland desktop built on a Quickshell shell, with two modes you can switch live:
+<br>
 
-- **White** - a frozen Antarctic look: snow whites, ice greys, hard shadows.
-- **Black** - a monster in a dense forest at night: deep black with a neon green accent.
+**Blizzard-white or dark-forest black. One keybind.**
 
-> **Status: work in progress.** The theme engine comes first; the shell, configs and installer are being built after it. Nothing here is installable yet.
+<img alt="Fedora 44 | 45" src="https://img.shields.io/badge/Fedora-44%20%7C%2045-23699F?style=flat-square&logo=fedora&logoColor=white">
+<img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-0B1620?style=flat-square">
+<img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-39FF14?style=flat-square&labelColor=0B1620">
 
-## Target
+</div>
 
-- Fedora 45 (KDE or Workstation), Wayland
-- Hyprland, Quickshell
+<br>
 
-## Planned features
+## Two modes
 
-- Live white / black mode switching from one keybind, no restart
-- One palette per mode, rendered into every app's config from templates
-- Quickshell bar, launcher, notification center, control center and OSD
-- A single installer script that backs up your existing configs, can be re-run safely, and can be undone
+|  | **White** | **Black** |
+| --- | --- | --- |
+| Mood | Frozen Antarctica | Dense forest at night |
+| Accent | Glacier blue `#23699F` | Neon green `#39FF14` |
+| Switch | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> |
 
-## Planned layout
+One keypress changes the colors, borders, terminal, notifications, lock screen and wallpaper together. Each mode remembers its own wallpaper.
 
-```
-themes/      palettes (white.json, black.json) and app templates
-bin/         whiteout-theme, whiteout-doctor and other helper commands
-config/      Hyprland, Quickshell, kitty and other app configs
-installer/   install steps, run in order by install.sh
-lib/         shared shell helpers
-assets/      wallpapers, cursors
-docs/        screenshots and guides
-```
+<!-- Screenshots go here once taken:
+| White | Black |
+| --- | --- |
+| ![White](docs/images/white.png) | ![Black](docs/images/black.png) |
+-->
+
+## What works now
+
+- [x] Theme engine: one palette per mode, rendered into app configs
+- [x] Hyprland config split into small modules
+- [x] Wallpaper picker, separate wallpaper for each mode
+- [x] Notifications, lock screen, idle handling
+- [x] Screenshots with annotation, clipboard history
+- [ ] Quickshell bar, launcher, control center
+- [ ] GTK, Qt, icon and font theming
+- [ ] One-command installer
+
+## Keys
+
+| Key | Action |
+| --- | --- |
+| <kbd>Super</kbd> + <kbd>Q</kbd> | Terminal |
+| <kbd>Super</kbd> + <kbd>R</kbd> | Launcher |
+| <kbd>Super</kbd> + <kbd>E</kbd> | Files |
+| <kbd>Super</kbd> + <kbd>C</kbd> | Close window |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>T</kbd> | White / black mode |
+| <kbd>Super</kbd> + <kbd>W</kbd> | Choose wallpaper |
+| <kbd>Super</kbd> + <kbd>L</kbd> | Lock |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Clipboard history |
+| <kbd>Print</kbd> | Screenshot a region (saved and copied) |
+| <kbd>Alt</kbd> + <kbd>Print</kbd> | Screenshot a region and draw on it |
+| <kbd>Shift</kbd> + <kbd>Print</kbd> | Screenshot the whole screen |
 
 ## Install
 
-Coming soon. An installer with `--dry-run` support is planned.
+The installer is not written yet. Whiteout is built for Fedora 44 and 45 with Hyprland and Quickshell from the [`nett00n/hyprland`](https://copr.fedorainfracloud.org/coprs/nett00n/hyprland/) COPR.
+
+> [!NOTE]
+> Wallpapers are read from `~/Pictures/Wallpapers`. Put your images there, or they will not show up in the picker.
+
+## Layout
+
+```
+bin/        whiteout-theme, whiteout-wallpaper, whiteout-screenshot, whiteout-clipboard
+themes/     white.json, black.json and the templates they render into
+config/     Hyprland modules, hypridle, systemd session target
+wallpapers/ default wallpapers
+docs/       documentation
+```
 
 ## Credits
 
-The previous version of this project is [fedora-hyprland-rice](https://github.com/unclepro/fedora-hyprland-rice).
+Successor to [fedora-hyprland-rice](https://github.com/unclepro/fedora-hyprland-rice). Built on [Hyprland](https://hypr.land) and [Quickshell](https://quickshell.org).
 
-## License
-
-To be decided (MIT planned).
+License: to be decided.
