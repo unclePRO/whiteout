@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+"""whiteout-doctor: check that Whiteout is installed and working.
+
+  whiteout-doctor            run every check
+  whiteout-doctor --brief    print only the problems and a summary
+
+Exit status: 1 if a check failed, otherwise 0 (warnings are fine).
+It reads packages/*.list, the same lists the installer uses, so the two never disagree.
+"""
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SUPPORTED_FEDORA = ("44", "45")  # keep in sync with SUPPORTED_FEDORA in installer/vars.sh
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".webp", ".jxl"}
+
+HOME = Path.home()
+WHITEOUT_HOME = Path(os.environ.get("WHITEOUT_HOME") or Path(__file__).resolve().parent.parent)
+CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local" / "state") / "whiteout"
+BIN_DIR = HOME / ".local" / "bin"
+WALLPAPERS = Path(os.environ.get("WHITEOUT_WALLPAPERS") or HOME / "Pictures" / "Wallpapers")
+SCREENSHOTS = Path(os.environ.get("WHITEOUT_SCREENSHOTS") or HOME / "Pictures" / "Screenshots")
+OS_RELEASE = Path(os.environ.get("WHITEOUT_OS_RELEASE") or "/etc/os-release")
+THEME_TOOL = WHITEOUT_HOME / "bin" / "whiteout-theme"
+REINSTALL = "run the installer again: bash install.sh"
+
+
+class Report:
+    def __init__(self, brief: bool) -> None:
+        self.brief = brief
+        self.counts = {"ok": 0, "warn": 0, "fail": 0}
+        self.color = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+        self.title = ""
+        self.title_shown = False
+
+    def _paint(self, code: str, text: str) -> str:
+        return f"\033[{code}m{text}\033[0m" if self.color else text
+
+    def section(self, title: str) -> None:
+        self.title, self.title_shown = title, False
+
+    def add(self, level: str, text: str, hint: str = "") -> None:
+        self.counts[level] += 1
+        if self.brief and level == "ok":
+            return
+        if not self.title_shown:
+            print("\n" + self._paint("1", self.title))
+            self.title_shown = True
+        tag = {"ok": self._paint("32", "ok  "), "warn": self._paint("33", "warn"),
+               "fail": self._paint("31", "FAIL")}[level]
+        print(f"  {tag}  {text}")
+        if hint and level != "ok":
+            print(f"        -> {hint}")
+
+    def ok(self, text: str) -> None:
+        self.add("ok", text)
+
+    def warn(self, text: str, hint: str = "") -> None:
+        self.add("warn", text, hint)
+
+    def fail(self, text: str, hint: str = "") -> None:
+        self.add("fail", text, hint)
+
+
+def tilde(path: Path) -> str:
+    try:
+        return "~/" + str(Path(path).relative_to(HOME))
+    except ValueError:
+        return str(path)
+
+
+def read_list(name: str) -> list:
+    """packages/<name>.list -> [(package, [commands])]. Missing file -> []."""
+    path = WHITEOUT_HOME / "packages" / f"{name}.list"
+    entries = []
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return entries
+    for line in lines:
+        words = line.split()
+        if words and not words[0].startswith("#"):
+            entries.append((words[0], words[1:]))
+    return entries
+
+
+def rpm_installed(package: str):
+    """True / False, or None when rpm is not available."""
+    if not shutil.which("rpm"):
+        return None
+    for extra in ([], ["--whatprovides"]):
+        if subprocess.run(["rpm", "-q", "--quiet", *extra, package], stderr=subprocess.DEVNULL).returncode == 0:
+            return True
+    return False
+
+
+def run_text(cmd: list, timeout: int = 10) -> str:
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    return r.stdout.strip()
+
+
+# ---------------------------------------------------------------- checks
+
+def check_system(r: Report) -> None:
+    r.section("System")
+    fields = {}
+    try:
+        for line in OS_RELEASE.read_text().splitlines():
+            key, _, value = line.partition("=")
+            fields[key] = value.strip().strip('"')
+    except OSError:
+        pass
+    version = fields.get("VERSION_ID", "?")
+    if fields.get("ID") != "fedora":
+        r.warn(f"not Fedora ({fields.get('ID', 'unknown')})", "Whiteout is made for Fedora")
+    elif version in SUPPORTED_FEDORA:
+        r.ok(f"Fedora {version}")
+    else:
+        r.warn(f"Fedora {version} is not tested", f"supported: {', '.join(SUPPORTED_FEDORA)}")
+    if sys.version_info >= (3, 10):
+        r.ok(f"Python {sys.version_info.major}.{sys.version_info.minor}")
+    else:
+        r.fail("Python 3.10 or newer is needed")
+
+
+def check_packages(r: Report) -> None:
+    r.section("Packages")
+    if not shutil.which("rpm"):
+        r.warn("rpm not found, so packages were not checked")
+        return
+    installed = {}
+    for name, required in (("copr", True), ("fedora", True), ("optional", False)):
+        entries = read_list(name)
+        if not entries:
+            r.warn(f"packages/{name}.list is missing or empty", REINSTALL)
+            continue
+        missing = []
+        for package, commands in entries:
+            # Installed, or every command already works through a differently named package.
+            installed[package] = bool(rpm_installed(package)) or (
+                bool(commands) and all(shutil.which(c) for c in commands))
+            if not installed[package]:
+                missing.append(package)
+        label = "required" if required else "optional"
+        if not missing:
+            r.ok(f"all {len(entries)} {label} packages are installed ({name}.list)")
+        elif required:
+            r.fail(f"{label} packages missing: {', '.join(missing)}", REINSTALL)
+        else:
+            r.warn(f"{label} packages missing: {', '.join(missing)}", REINSTALL)
+    check_packages.installed = installed
+
+
+check_packages.installed = {}
+
+
+def check_commands(r: Report) -> None:
+    r.section("Commands")
+    installed = check_packages.installed
+    found = 0
+    for name, required in (("copr", True), ("fedora", True), ("optional", False)):
+        for package, commands in read_list(name):
+            if installed and not installed.get(package):
+                continue  # the package line above already reports it
+            for command in commands:
+                if shutil.which(command):
+                    found += 1
+                elif required:
+                    r.fail(f"{command} not found (from {package})", "log out and in, or reinstall the package")
+                else:
+                    r.warn(f"{command} not found (from {package}, optional)")
+    if found:
+        r.ok(f"{found} commands found on your PATH")
+
+
+def check_files(r: Report) -> None:
+    r.section("Files")
+
+    def need(path: Path, label: str, level: str = "fail") -> bool:
+        if path.exists():
+            return True
+        text = f"{label} is missing ({tilde(path)})"
+        (r.fail if level == "fail" else r.warn)(text, REINSTALL)
+        return False
+
+    lua = CONFIG / "hypr" / "hyprland.lua"
+    if need(lua, "Hyprland config"):
+        modules = re.findall(r'require\(\s*"modules/([A-Za-z0-9_]+)"', lua.read_text())
+        absent = [m for m in modules if not (CONFIG / "hypr" / "modules" / f"{m}.lua").is_file()]
+        if absent:
+            r.fail(f"config modules missing: {', '.join(absent)}", REINSTALL)
+        else:
+            r.ok(f"Hyprland config and its {len(modules)} modules")
+    for name in ("hypridle.conf", "hyprpaper.conf"):
+        if need(CONFIG / "hypr" / name, name, "warn"):
+            r.ok(name)
+
+    # Files written by whiteout-theme
+    targets = run_text([sys.executable, "-I", str(THEME_TOOL), "targets"]).splitlines()
+    gone = [Path(t) for t in targets if not Path(t).is_file()]
+    if gone:
+        r.fail("theme files missing: " + ", ".join(tilde(g) for g in gone), "run: whiteout-theme render")
+    elif targets:
+        r.ok(f"{len(targets)} theme files rendered")
+
+    # Commands
+    names = sorted(p.name for p in (WHITEOUT_HOME / "bin").glob("whiteout-*") if p.is_file())
+    lacking = [n for n in names if not os.access(BIN_DIR / n, os.X_OK)]
+    if lacking:
+        r.fail(f"commands missing in {tilde(BIN_DIR)}: {', '.join(lacking)}", REINSTALL)
+    else:
+        r.ok(f"{len(names)} whiteout-* commands in {tilde(BIN_DIR)}")
+    if str(BIN_DIR) not in os.environ.get("PATH", "").split(os.pathsep):
+        r.warn(f"{tilde(BIN_DIR)} is not on your PATH", "add it to your shell profile, or log out and in")
+
+    if need(CONFIG / "systemd" / "user" / "whiteout-session.target", "systemd session target"):
+        r.ok("systemd session target")
+
+    kitty = CONFIG / "kitty" / "kitty.conf"
+    if kitty.is_file() and "whiteout/kitty-colors.conf" in kitty.read_text():
+        r.ok("kitty reads the theme colors")
+    else:
+        r.warn("kitty does not include the theme colors", f"add to {tilde(kitty)}:  include {STATE}/kitty-colors.conf")
+
+    if WALLPAPERS.is_dir() and any(p.suffix.lower() in IMAGE_EXT for p in WALLPAPERS.iterdir()):
+        r.ok(f"wallpapers in {tilde(WALLPAPERS)}")
+    else:
+        r.warn(f"no wallpapers in {tilde(WALLPAPERS)}", "put some images there (png, jpg, webp)")
+    if not SCREENSHOTS.is_dir():
+        r.warn(f"{tilde(SCREENSHOTS)} does not exist yet", "it is created with your first screenshot")
+
+    if Path("/usr/share/wayland-sessions/hyprland.desktop").is_file():
+        r.ok("Hyprland login session entry")
+    else:
+        r.warn("no Hyprland entry in /usr/share/wayland-sessions", "the login screen may not offer Hyprland")
+
+
+def check_theme(r: Report) -> None:
+    r.section("Theme")
+    if not THEME_TOOL.is_file():
+        r.fail("whiteout-theme is missing", REINSTALL)
+        return
+    result = subprocess.run([sys.executable, "-I", str(THEME_TOOL), "check"], capture_output=True, text=True)
+    if result.returncode == 0:
+        r.ok("palettes and templates are valid")
+    else:
+        r.fail("whiteout-theme check failed", "run: whiteout-theme check")
+    mode = run_text([sys.executable, "-I", str(THEME_TOOL), "current"])
+    if mode:
+        r.ok(f"current mode: {mode}")
+
+
+def check_live(r: Report) -> None:
+    r.section("Running session")
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        r.ok("not inside a Hyprland session (live checks skipped)")
+        return
+    mode = run_text([sys.executable, "-I", str(THEME_TOOL), "current"])
+    scheme = run_text(["gsettings", "get", "org.gnome.desktop.interface", "color-scheme"]).strip("'") \
+        if shutil.which("gsettings") else ""
+    want = {"white": "prefer-light", "black": "prefer-dark"}.get(mode, "")
+    if scheme and want and scheme != want:
+        r.warn(f"GTK color scheme is '{scheme}', expected '{want}' for {mode} mode", f"run: whiteout-theme {mode}")
+    if shutil.which("systemctl"):
+        for unit in ("graphical-session.target", "xdg-desktop-portal", "hyprpolkitagent"):
+            state = run_text(["systemctl", "--user", "is-active", unit])
+            if state == "active":
+                r.ok(f"{unit} is active")
+            else:
+                r.fail(f"{unit} is {state or 'not active'}", "log out and in; see docs/troubleshooting.md")
+    if shutil.which("pgrep"):
+        for proc in ("mako", "hypridle", "hyprpaper"):
+            if subprocess.run(["pgrep", "-x", proc], stdout=subprocess.DEVNULL).returncode == 0:
+                r.ok(f"{proc} is running")
+            else:
+                r.warn(f"{proc} is not running", "it starts at login; see docs/troubleshooting.md")
+        if shutil.which("kwalletd6") and subprocess.run(["pgrep", "-x", "kwalletd6"],
+                                                       stdout=subprocess.DEVNULL).returncode != 0:
+            r.warn("kwalletd6 is not running", "browsers may ask for a password; see docs/troubleshooting.md")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Check that Whiteout is installed and working.")
+    ap.add_argument("--brief", action="store_true", help="print only problems and the summary")
+    args = ap.parse_args()
+
+    report = Report(args.brief)
+    for check in (check_system, check_packages, check_commands, check_files, check_theme, check_live):
+        check(report)
+
+    c = report.counts
+    print()
+    if c["fail"]:
+        print(f"{c['fail']} problem(s), {c['warn']} warning(s), {c['ok']} ok. Fix the FAIL lines first.")
+        return 1
+    if c["warn"]:
+        print(f"No problems. {c['warn']} warning(s), {c['ok']} ok.")
+    else:
+        print(f"All good: {c['ok']} checks passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

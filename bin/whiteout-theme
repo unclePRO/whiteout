@@ -6,6 +6,7 @@
   whiteout-theme render        re-render the current mode (after editing a template)
   whiteout-theme current       print the current mode
   whiteout-theme check         validate both palettes and all templates
+  whiteout-theme targets       print where each rendered file is written (used by the installer)
 Add --no-reload to skip reloading kitty, Hyprland and GTK.
 """
 import argparse
@@ -183,7 +184,7 @@ def check() -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description="Whiteout theme switcher")
-    ap.add_argument("action", choices=[*MODES, "toggle", "render", "current", "check"])
+    ap.add_argument("action", choices=[*MODES, "toggle", "render", "current", "check", "targets"])
     ap.add_argument("--no-reload", action="store_true", help="do not reload running apps")
     args = ap.parse_args()
 
@@ -192,6 +193,11 @@ def main() -> None:
         return
     if args.action == "check":
         check()
+        return
+    if args.action == "targets":
+        targets = load_targets()
+        for tpl in templates():
+            print(target_for(tpl.name[: -len(".tpl")], targets))
         return
     if args.action == "toggle":
         mode = "white" if current_mode() == "black" else "black"

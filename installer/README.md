@@ -1,0 +1,72 @@
+# Installer
+
+`install.sh` sets up Whiteout on Fedora 44 or 45. It is safe to run again. Before it replaces one of your files it saves a copy, and `--uninstall` puts everything back.
+
+```bash
+bash install.sh --dry-run     # see what would happen, change nothing
+bash install.sh               # install (asks before using sudo)
+bash install.sh --uninstall   # undo
+whiteout-doctor               # check that everything is in place
+```
+
+Run it with `bash`: the executable bit does not survive on a partition shared with Windows.
+
+## Steps
+
+They run in this order. Skip or pick them with `--skip` and `--only`.
+
+| Step | What it does |
+| --- | --- |
+| `preflight` | checks Fedora version, Python, the COPR, and what is missing |
+| `packages` | enables the COPR and installs from `packages/*.list` (asks first) |
+| `commands` | copies the scripts to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
+| `wallpapers` | creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, adds the defaults if you have no images |
+| `config` | copies `config/hypr` to `~/.config/hypr` |
+| `session` | installs the systemd user target that the portals need |
+| `terminal` | makes kitty read the theme colors |
+| `theme` | renders the palette for the first time |
+| `settings` | sets the cursor size for GTK apps |
+| `browsers` | keeps Chromium browsers logged in when you come from KDE |
+| `finish` | runs `whiteout-doctor` and shows what to do next |
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `install.sh` | entry point: options, then the steps in order |
+| `lib/` | helpers: messages, dnf and COPR, and the file helpers that back up and record every change |
+| `installer/vars.sh` | paths, supported Fedora versions, the order of the steps |
+| `installer/steps/` | one file per step; each defines `<name>_run` |
+| `installer/uninstall.sh` | what `--uninstall` does |
+| `installer/audit.py` | checks that `packages/*.list` covers every command the repo runs |
+| `packages/*.list` | what gets installed; `whiteout-doctor` reads the same lists |
+
+## When we add something
+
+| You added | Do this |
+| --- | --- |
+| a program that the config or a script runs | add `package command` to a list in `packages/`, then run `python3 installer/audit.py` |
+| a file under `config/hypr` | nothing, the whole folder is copied |
+| a script in `bin/` | nothing, it gets a launcher automatically |
+| a file that `whiteout-theme` renders | a template in `themes/templates/` and a line in `themes/targets.json` |
+| something that must go in a new place | a new step in `installer/steps/<name>.sh` with `STEP_DESC[<name>]` and `<name>_run`, then add the name to `STEPS` in `installer/vars.sh` |
+
+Lists: `copr.list` and `fedora.list` are required, `optional.list` is skipped by `--minimal`. One package per line, the commands it provides after it. No comments at the end of a line.
+
+Rules for steps:
+
+- Touch files in the home folder only through `lib/files.sh` (`install_file`, `install_tree`, `ensure_line`, `claim_generated`, `gset`). They back up, record, and respect `--dry-run`.
+- Run anything else through `run`, so a dry run prints it instead of doing it.
+- Scripts run with `set -e`: never write `((x++))`, and never end a function with `[[ ... ]] && command`.
+- Run `shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh` before committing.
+
+## The install record
+
+Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `~/.local/state/whiteout/backups/<time>/`, and a file you edited after an install is saved under `edited/` before an update replaces it. `--uninstall` reads the record from the end: it removes what was created (unless you changed it), restores your originals, removes lines it added, and puts desktop settings back. It never removes packages; it prints the `dnf remove` command instead.
+
+## Not covered yet
+
+- The Quickshell shell (bar, launcher, OSD, control center, notifications, lock screen)
+- GTK, Qt, icon, cursor and font theming
+- A choice of default file manager (Super+E opens Dolphin for now)
+- Real wallpapers and screenshots

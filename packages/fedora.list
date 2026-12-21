@@ -1,0 +1,19 @@
+# Packages from the normal Fedora repositories. All are required.
+#
+# Format, one package per line:   <package>   [<command it provides> ...]
+kitty                         kitty
+fuzzel                        fuzzel
+mako                          mako makoctl
+grim                          grim
+slurp                         slurp
+cliphist                      cliphist
+wl-clipboard                  wl-copy wl-paste
+brightnessctl                 brightnessctl
+playerctl                     playerctl
+libnotify                     notify-send
+wireplumber                   wpctl
+dbus-tools                    dbus-update-activation-environment
+xdg-desktop-portal-gtk
+qt6-qtwayland
+zenity                        zenity
+python3                       python3

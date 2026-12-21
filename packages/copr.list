@@ -1,0 +1,14 @@
+# Packages from the COPR nett00n/hyprland (the installer enables the COPR when one of these is missing).
+#
+# Format, one package per line:   <package>   [<command it provides> ...]
+# The commands are what the doctor (whiteout-doctor) looks for on your PATH.
+# Lines starting with # are comments.
+hyprland                      Hyprland hyprctl
+hyprlock                      hyprlock
+hypridle                      hypridle
+hyprpaper                     hyprpaper
+hyprpolkitagent
+xdg-desktop-portal-hyprland
+hyprland-guiutils
+satty                         satty
+# quickshell                  quickshell     (planned: added together with the Quickshell shell)

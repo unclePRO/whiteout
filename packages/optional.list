@@ -1,0 +1,7 @@
+# Nice to have. Installed unless you pass --minimal; a missing one never stops the install.
+#
+# Format, one package per line:   <package>   [<command it provides> ...]
+pavucontrol                   pavucontrol
+# The file manager that Super+E opens (see fileManager in config/hypr/modules/programs.lua).
+# It pulls in KDE libraries. Skip it with --minimal and set fileManager to the one you prefer.
+dolphin                       dolphin
