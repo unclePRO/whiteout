@@ -14,6 +14,19 @@ hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
 
 -- Whiteout: switch between white and black mode
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-theme toggle"))
+-- Whiteout: pick a wallpaper (file chooser)
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-wallpaper pick"))
+
+-- Whiteout: lock the screen (hypridle then runs hyprlock)
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
+
+-- Whiteout: screenshots (saved in ~/Pictures/Screenshots)
+hl.bind("Print",          hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot area")) -- select a region, annotate
+hl.bind("CTRL + Print",   hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot copy")) -- select a region, copy only
+hl.bind("SHIFT + Print",  hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot full")) -- whole screen, save + copy
+
+-- Whiteout: clipboard history
+hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-clipboard"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
