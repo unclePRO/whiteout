@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "name": "black",
+    "label": "Blackout - forest at night",
+    "mode": "dark",
+    "gtkColorScheme": "prefer-dark",
+    "cursor": "Bibata-Modern-Classic"
+  },
+  "colors": {
+    "bg": "#050806",
+    "surface": "#0B120D",
+    "surfaceAlt": "#121C15",
+    "border": "#1E2D22",
+    "text": "#E6F2E8",
+    "textMuted": "#7F9585",
+    "accent": "#39FF14",
+    "onAccent": "#04110A",
+    "success": "#39FF14",
+    "warning": "#FFB020",
+    "danger": "#FF5252"
+  },
+  "terminal": {
+    "color0": "#1E2D22",
+    "color1": "#FF5252",
+    "color2": "#39FF14",
+    "color3": "#FFB020",
+    "color4": "#4DA3FF",
+    "color5": "#C77DFF",
+    "color6": "#2EE6C8",
+    "color7": "#BFD4C4",
+    "color8": "#3C5444",
+    "color9": "#FF7B7B",
+    "color10": "#7CFF5E",
+    "color11": "#FFD166",
+    "color12": "#7DBBFF",
+    "color13": "#DDA6FF",
+    "color14": "#6FF2DE",
+    "color15": "#E6F2E8"
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "meta": {
+    "name": "white",
+    "label": "Whiteout - frozen Antarctica",
+    "mode": "light",
+    "gtkColorScheme": "prefer-light",
+    "cursor": "Bibata-Modern-Ice"
+  },
+  "colors": {
+    "bg": "#F4F8FB",
+    "surface": "#E8F0F6",
+    "surfaceAlt": "#DCE7F0",
+    "border": "#C3D3E0",
+    "text": "#0B1620",
+    "textMuted": "#566C7F",
+    "accent": "#23699F",
+    "onAccent": "#FFFFFF",
+    "success": "#177A4C",
+    "warning": "#8F5600",
+    "danger": "#C0392B"
+  },
+  "terminal": {
+    "color0": "#0B1620",
+    "color1": "#D6483A",
+    "color2": "#177A4C",
+    "color3": "#8F5600",
+    "color4": "#23699F",
+    "color5": "#8E44AD",
+    "color6": "#137A86",
+    "color7": "#8AA0B2",
+    "color8": "#566C7F",
+    "color9": "#E05A4C",
+    "color10": "#1E9460",
+    "color11": "#A86B00",
+    "color12": "#2F82C4",
+    "color13": "#A55BC4",
+    "color14": "#1C97A6",
+    "color15": "#5F7487"
+  }
+}
