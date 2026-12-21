@@ -3,6 +3,8 @@
   "mode": "{{ meta.name }}",
   "scheme": "{{ meta.mode }}",
   "barOpacity": {{ shell.barOpacity }},
+  "shadowColor": "{{ shell.shadowColor }}",
+  "shadowOpacity": {{ shell.shadowOpacity }},
   "colors": {
     "bg": "{{ colors.bg }}",
     "surface": "{{ colors.surface }}",

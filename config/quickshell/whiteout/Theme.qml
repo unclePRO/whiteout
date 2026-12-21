@@ -12,7 +12,7 @@ Singleton {
 
     // ---- sizes
     readonly property int barHeight: 30
-    readonly property int shadowSize: 8
+    readonly property int shadowSize: 10
     readonly property int radius: 6
 
     // ---- fonts (the number font is installed by the installer, see assets/fonts)
@@ -21,6 +21,10 @@ Singleton {
     // ---- colors: black mode until the file has been read
     property string mode: "black"
     property real barOpacity: 1.0
+    // the soft shadow under the bar: dark on white mode, a light gray-green on black mode so the bar
+    // stays visibly separate from a dark wallpaper
+    property color shadowColor: "#9AAFA0"
+    property real shadowOpacity: 0.30
     property color bg: "#050806"
     property color surface: "#0B120D"
     property color surfaceAlt: "#121C15"
@@ -41,6 +45,8 @@ Singleton {
             const c = d.colors;
             root.mode = d.mode;
             root.barOpacity = d.barOpacity;
+            root.shadowColor = d.shadowColor;
+            root.shadowOpacity = d.shadowOpacity;
             root.bg = c.bg;
             root.surface = c.surface;
             root.surfaceAlt = c.surfaceAlt;

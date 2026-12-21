@@ -20,7 +20,9 @@
     "danger": "#FF5252"
   },
   "shell": {
-    "barOpacity": 1.0
+    "barOpacity": 1.0,
+    "shadowColor": "#9AAFA0",
+    "shadowOpacity": 0.3
   },
   "terminal": {
     "color0": "#1E2D22",

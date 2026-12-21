@@ -50,8 +50,8 @@ PanelWindow {
         }
         height: Theme.shadowSize
         gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.22) }
-            GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.0) }
+            GradientStop { position: 0.0; color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, Theme.shadowOpacity) }
+            GradientStop { position: 1.0; color: Qt.rgba(Theme.shadowColor.r, Theme.shadowColor.g, Theme.shadowColor.b, 0.0) }
         }
     }
 
