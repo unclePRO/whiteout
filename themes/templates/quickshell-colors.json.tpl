@@ -5,6 +5,8 @@
   "barOpacity": {{ shell.barOpacity }},
   "shadowColor": "{{ shell.shadowColor }}",
   "shadowOpacity": {{ shell.shadowOpacity }},
+  "edgeColor": "{{ shell.edgeColor }}",
+  "edgeOpacity": {{ shell.edgeOpacity }},
   "colors": {
     "bg": "{{ colors.bg }}",
     "surface": "{{ colors.surface }}",

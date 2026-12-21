@@ -53,13 +53,13 @@ hl.config({
         -- behind it. More passes + size = softer glass but more GPU work; this is comfortable on an iGPU.
         blur = {
             enabled   = true,
-            size      = 8,
-            passes    = 3,
-            noise     = 0.02,    -- a little grain so the glass does not look like flat paint
-            contrast  = 0.95,
-            brightness = 1.0,
-            vibrancy  = 0.2,
-            vibrancy_darkness = 0.1,
+            size      = 12,
+            passes    = 4,
+            noise     = 0.03,    -- a little grain so the glass does not look like flat paint
+            contrast  = 0.85,    -- lower = softer, more frosted
+            brightness = 1.05,
+            vibrancy  = 0.25,
+            vibrancy_darkness = 0.2,
             popups    = true,    -- right-click menus and dropdowns of apps get glass too
             popups_ignorealpha = 0.2,
             -- Hyprland 0.57 has other blur looks. Uncomment one word to try it, then `hyprctl reload`:

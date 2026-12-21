@@ -22,10 +22,12 @@
   "shell": {
     "barOpacity": 1.0,
     "shadowColor": "#9AAFA0",
-    "shadowOpacity": 0.3
+    "shadowOpacity": 0.28,
+    "edgeColor": "#FFFFFF",
+    "edgeOpacity": 0.14
   },
   "glass": {
-    "terminalOpacity": 0.78
+    "terminalOpacity": 0.62
   },
   "terminal": {
     "color0": "#1E2D22",

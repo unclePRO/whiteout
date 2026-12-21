@@ -12,7 +12,7 @@ Singleton {
 
     // ---- sizes
     readonly property int barHeight: 30
-    readonly property int shadowSize: 10
+    readonly property int shadowSize: 12
     readonly property int radius: 6
 
     // ---- fonts (the number font is installed by the installer, see assets/fonts)
@@ -24,7 +24,10 @@ Singleton {
     // the soft shadow under the bar: dark on white mode, a light gray-green on black mode so the bar
     // stays visibly separate from a dark wallpaper
     property color shadowColor: "#9AAFA0"
-    property real shadowOpacity: 0.30
+    property real shadowOpacity: 0.28
+    // a 1 px line along the bottom edge of the bar (the crisp edge that makes glass look like glass)
+    property color edgeColor: "#FFFFFF"
+    property real edgeOpacity: 0.14
     property color bg: "#050806"
     property color surface: "#0B120D"
     property color surfaceAlt: "#121C15"
@@ -47,6 +50,8 @@ Singleton {
             root.barOpacity = d.barOpacity;
             root.shadowColor = d.shadowColor;
             root.shadowOpacity = d.shadowOpacity;
+            root.edgeColor = d.edgeColor;
+            root.edgeOpacity = d.edgeOpacity;
             root.bg = c.bg;
             root.surface = c.surface;
             root.surfaceAlt = c.surfaceAlt;
