@@ -1,0 +1,7 @@
+-- Autostart. See https://wiki.hypr.land/configuring/core/autostart/
+-- Nothing starts automatically yet. Next steps add: wallpaper, polkit agent,
+-- notification daemon, idle/lock, and finally the Quickshell shell.
+--
+-- hl.on("hyprland.start", function()
+--     hl.exec_cmd("...")
+-- end)
