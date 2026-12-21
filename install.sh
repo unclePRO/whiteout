@@ -80,7 +80,7 @@ parse_args() {
       --mode=*) MODE=${1#*=} ;;
       --minimal) MINIMAL=1 ;;
       --no-packages) SKIP+=(packages) ;;
-      --config-only) ONLY=(commands wallpapers config session terminal theme) ;;
+      --config-only) ONLY=(commands wallpapers fonts config session terminal theme) ;;
       --skip)
         [[ $# -ge 2 ]] || die "--skip needs a list of steps"
         split_list "$2"

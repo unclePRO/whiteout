@@ -21,7 +21,8 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | `packages` | enables the COPR and installs from `packages/*.list` (asks first) |
 | `commands` | copies the scripts to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
 | `wallpapers` | creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, adds the defaults if you have no images |
-| `config` | copies `config/hypr` to `~/.config/hypr` |
+| `fonts` | installs the fonts in `assets/fonts` for you (`~/.local/share/fonts/whiteout`) |
+| `config` | copies `config/hypr` to `~/.config/hypr` and `config/quickshell` to `~/.config/quickshell` |
 | `session` | installs the systemd user target that the portals need |
 | `terminal` | makes kitty read the theme colors |
 | `theme` | renders the palette for the first time |
@@ -40,13 +41,15 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | `installer/uninstall.sh` | what `--uninstall` does |
 | `installer/audit.py` | checks that `packages/*.list` covers every command the repo runs |
 | `packages/*.list` | what gets installed; `whiteout-doctor` reads the same lists |
+| `assets/fonts` | fonts we ship, with their licenses |
 
 ## When we add something
 
 | You added | Do this |
 | --- | --- |
 | a program that the config or a script runs | add `package command` to a list in `packages/`, then run `python3 installer/audit.py` |
-| a file under `config/hypr` | nothing, the whole folder is copied |
+| a file under `config/hypr` or `config/quickshell` | nothing, the whole folder is copied |
+| a font | put it in `assets/fonts` with its license; nothing else |
 | a script in `bin/` | nothing, it gets a launcher automatically |
 | a file that `whiteout-theme` renders | a template in `themes/templates/` and a line in `themes/targets.json` |
 | something that must go in a new place | a new step in `installer/steps/<name>.sh` with `STEP_DESC[<name>]` and `<name>_run`, then add the name to `STEPS` in `installer/vars.sh` |

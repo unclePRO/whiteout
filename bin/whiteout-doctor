@@ -24,6 +24,7 @@ CONFIG = Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
 STATE = Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local" / "state") / "whiteout"
 BIN_DIR = HOME / ".local" / "bin"
 WALLPAPERS = Path(os.environ.get("WHITEOUT_WALLPAPERS") or HOME / "Pictures" / "Wallpapers")
+DATA = Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local" / "share")
 SCREENSHOTS = Path(os.environ.get("WHITEOUT_SCREENSHOTS") or HOME / "Pictures" / "Screenshots")
 OS_RELEASE = Path(os.environ.get("WHITEOUT_OS_RELEASE") or "/etc/os-release")
 THEME_TOOL = WHITEOUT_HOME / "bin" / "whiteout-theme"
@@ -224,6 +225,14 @@ def check_files(r: Report) -> None:
     if need(CONFIG / "systemd" / "user" / "whiteout-session.target", "systemd session target"):
         r.ok("systemd session target")
 
+    if need(CONFIG / "quickshell" / "whiteout" / "shell.qml", "Quickshell bar"):
+        r.ok("Quickshell bar config")
+    font = DATA / "fonts" / "whiteout" / "RubikWetPaint-Regular.ttf"
+    if font.is_file():
+        r.ok("workspace number font")
+    else:
+        r.warn("the bar's number font is not installed", REINSTALL)
+
     kitty = CONFIG / "kitty" / "kitty.conf"
     if kitty.is_file() and "whiteout/kitty-colors.conf" in kitty.read_text():
         r.ok("kitty reads the theme colors")
@@ -277,11 +286,13 @@ def check_live(r: Report) -> None:
             else:
                 r.fail(f"{unit} is {state or 'not active'}", "log out and in; see docs/troubleshooting.md")
     if shutil.which("pgrep"):
-        for proc in ("mako", "hypridle", "hyprpaper"):
+        for proc in ("quickshell", "mako", "hypridle", "hyprpaper"):
             if subprocess.run(["pgrep", "-x", proc], stdout=subprocess.DEVNULL).returncode == 0:
                 r.ok(f"{proc} is running")
             else:
-                r.warn(f"{proc} is not running", "it starts at login; see docs/troubleshooting.md")
+                hint = ("start it now with: quickshell -c whiteout &   (it starts at login)" if proc == "quickshell"
+                        else "it starts at login; see docs/troubleshooting.md")
+                r.warn(f"{proc} is not running", hint)
         if shutil.which("kwalletd6") and subprocess.run(["pgrep", "-x", "kwalletd6"],
                                                        stdout=subprocess.DEVNULL).returncode != 0:
             r.warn("kwalletd6 is not running", "browsers may ask for a password; see docs/troubleshooting.md")

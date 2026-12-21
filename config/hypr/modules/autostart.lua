@@ -13,6 +13,10 @@ hl.on("hyprland.start", function()
     -- Notifications (temporary daemon until the Quickshell one exists)
     hl.exec_cmd("mako")
 
+    -- The bar (Quickshell, config in ~/.config/quickshell/whiteout).
+    -- To restart it while testing:  pkill quickshell; quickshell -c whiteout &
+    hl.exec_cmd("quickshell -c whiteout")
+
     -- Idle: dim, lock, screen off (see ~/.config/hypr/hypridle.conf)
     hl.exec_cmd("hypridle")
 

@@ -8,7 +8,7 @@ SUPPORTED_FEDORA=(44 45) # keep in sync with SUPPORTED_FEDORA in bin/whiteout-do
 
 # The order the steps run in. Each name needs installer/steps/<name>.sh,
 # and that file defines a function called <name>_run.
-STEPS=(preflight packages commands wallpapers config session terminal theme settings browsers finish)
+STEPS=(preflight packages commands wallpapers fonts config session terminal theme settings browsers finish)
 
 # Where things come from. The environment can override these (the tests do).
 OS_RELEASE_FILE=${WHITEOUT_OS_RELEASE:-/etc/os-release}

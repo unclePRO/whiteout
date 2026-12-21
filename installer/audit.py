@@ -5,7 +5,7 @@ Run it from the repository whenever you add a keybind, a script or an autostart 
 
     python3 installer/audit.py
 
-It reads the Hyprland Lua config, hypridle.conf and the Python scripts in bin/, collects the external
+It reads the Hyprland Lua config, hypridle.conf, the Quickshell QML and the Python scripts in bin/, collects the external
 commands they run, and checks that each one is either
   - declared in packages/*.list (second column onwards), or
   - part of the base system (BASE below), or
@@ -131,6 +131,22 @@ def conf_sources() -> list:
     return out
 
 
+def qml_sources() -> list:
+    """[(command snippet, where)] from execDetached([...]) and `command: [...]` in the Quickshell QML."""
+    out = []
+    string = r'"((?:[^"\\]|\\.)*)"'
+    lists = re.compile(r"(?:execDetached\(\s*|command:\s*)\[((?:\s*" + string + r"\s*,?)+)\s*\]")
+    for path in sorted((ROOT / "config" / "quickshell").rglob("*.qml")):
+        where = str(path.relative_to(ROOT))
+        for m in lists.finditer(path.read_text()):
+            words = [w.replace('\\"', '"') for w in re.findall(string, m.group(1))]
+            if len(words) >= 3 and words[0] in ("sh", "bash") and words[1] == "-c":
+                out.append((words[2], where))
+            elif words:
+                out.append((words[0], where))
+    return out
+
+
 def first_string(node):
     """First element of a list expression such as ["grim"] + [...], else None."""
     while isinstance(node, ast.BinOp):
@@ -180,7 +196,7 @@ def main() -> int:
     internal = {p.name for p in (ROOT / "bin").glob("whiteout-*")}
     used = {}  # command -> set of places
     probes = set()
-    for snippet, where in lua_sources() + conf_sources():
+    for snippet, where in lua_sources() + conf_sources() + qml_sources():
         for command, is_probe in shell_commands(snippet):
             used.setdefault(command, set()).add(where)
             if is_probe:

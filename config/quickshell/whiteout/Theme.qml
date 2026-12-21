@@ -1,0 +1,76 @@
+// Colors, fonts and sizes shared by everything in the shell.
+// Colors come from ~/.local/state/whiteout/quickshell-colors.json, which whiteout-theme writes whenever you
+// switch mode. This file is watched, so the bar recolors itself without a restart.
+pragma Singleton
+
+import Quickshell
+import Quickshell.Io
+import QtQuick
+
+Singleton {
+    id: root
+
+    // ---- sizes
+    readonly property int barHeight: 30
+    readonly property int shadowSize: 8
+    readonly property int radius: 6
+
+    // ---- fonts (the number font is installed by the installer, see assets/fonts)
+    readonly property string fontDisplay: "Rubik Wet Paint"
+
+    // ---- colors: black mode until the file has been read
+    property string mode: "black"
+    property real barOpacity: 1.0
+    property color bg: "#050806"
+    property color surface: "#0B120D"
+    property color surfaceAlt: "#121C15"
+    property color border: "#1E2D22"
+    property color text: "#E6F2E8"
+    property color textMuted: "#7F9585"
+    property color accent: "#39FF14"
+    property color accentContrast: "#04110A"
+    property color success: "#39FF14"
+    property color warning: "#FFB020"
+    property color danger: "#FF5252"
+
+    readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
+
+    function apply(raw) {
+        try {
+            const d = JSON.parse(raw);
+            const c = d.colors;
+            root.mode = d.mode;
+            root.barOpacity = d.barOpacity;
+            root.bg = c.bg;
+            root.surface = c.surface;
+            root.surfaceAlt = c.surfaceAlt;
+            root.border = c.border;
+            root.text = c.text;
+            root.textMuted = c.textMuted;
+            root.accent = c.accent;
+            root.accentContrast = c.onAccent;
+            root.success = c.success;
+            root.warning = c.warning;
+            root.danger = c.danger;
+        } catch (e) {
+            console.warn("whiteout: could not read the theme colors: " + e);
+        }
+    }
+
+    FileView {
+        id: file
+        path: root.stateHome + "/whiteout/quickshell-colors.json"
+        watchChanges: true
+        onFileChanged: this.reload()
+        onLoaded: root.apply(this.text())
+    }
+
+    // whiteout-theme replaces the file instead of editing it, which a file watcher can miss,
+    // so also look again every couple of seconds (the file is tiny).
+    Timer {
+        interval: 2000
+        running: true
+        repeat: true
+        onTriggered: file.reload()
+    }
+}

@@ -19,6 +19,9 @@
     "warning": "#8F5600",
     "danger": "#C0392B"
   },
+  "shell": {
+    "barOpacity": 0.72
+  },
   "terminal": {
     "color0": "#0B1620",
     "color1": "#D6483A",

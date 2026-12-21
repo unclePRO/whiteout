@@ -1,0 +1,80 @@
+// A clickable area with the bar's hover and click animations:
+//   hover: soft accent wash, a small lift
+//   click: press-down, then a ripple from the click point
+// Put anything inside it. Size it from outside (width/height).
+import QtQuick
+
+Item {
+    id: root
+
+    property bool active: false        // keeps the wash on, e.g. for the open menu
+    property real cornerRadius: Theme.radius
+    default property alias content: slot.data
+
+    signal clicked()
+    signal rightClicked()
+
+    readonly property bool hovered: area.containsMouse
+    readonly property bool pressed: area.pressed
+
+    scale: pressed ? 0.93 : (hovered ? 1.05 : 1.0)
+    Behavior on scale {
+        NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
+    }
+
+    property real wash: pressed ? 0.28 : (hovered ? 0.16 : (active ? 0.12 : 0.0))
+    Behavior on wash {
+        NumberAnimation { duration: 140 }
+    }
+
+    Rectangle {
+        anchors.fill: parent
+        radius: root.cornerRadius
+        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, root.wash)
+        clip: true
+
+        Rectangle {
+            id: ripple
+            property real size: 0
+            property real cx: 0
+            property real cy: 0
+            x: cx - size / 2
+            y: cy - size / 2
+            width: size
+            height: size
+            radius: size / 2
+            opacity: 0
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+        }
+    }
+
+    ParallelAnimation {
+        id: rippleAnim
+        NumberAnimation { target: ripple; property: "size"; from: 0; to: Math.max(root.width, root.height) * 2.2; duration: 380; easing.type: Easing.OutCubic }
+        NumberAnimation { target: ripple; property: "opacity"; from: 0.9; to: 0; duration: 380; easing.type: Easing.OutQuad }
+    }
+
+    Item {
+        id: slot
+        anchors.fill: parent
+    }
+
+    MouseArea {
+        id: area
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.PointingHandCursor
+        onPressed: mouse => {
+            ripple.cx = mouse.x;
+            ripple.cy = mouse.y;
+            rippleAnim.restart();
+        }
+        onClicked: mouse => {
+            if (mouse.button === Qt.RightButton)
+                root.rightClicked();
+            else
+                root.clicked();
+        }
+    }
+}
