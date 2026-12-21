@@ -21,9 +21,10 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-wallpaper 
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
 -- Whiteout: screenshots (saved in ~/Pictures/Screenshots)
-hl.bind("Print",          hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot area")) -- select a region, annotate
-hl.bind("CTRL + Print",   hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot copy")) -- select a region, copy only
-hl.bind("SHIFT + Print",  hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot full")) -- whole screen, save + copy
+hl.bind("Print",          hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot area"))     -- region: save + copy
+hl.bind("ALT + Print",    hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot annotate")) -- region: copy, then draw on it
+hl.bind("CTRL + Print",   hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot copy"))     -- region: clipboard only
+hl.bind("SHIFT + Print",  hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-screenshot full"))     -- whole screen: save + copy
 
 -- Whiteout: clipboard history
 hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-clipboard"))
