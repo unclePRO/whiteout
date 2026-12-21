@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""whiteout-clipboard: pick something from your clipboard history (cliphist + fuzzel) and copy it again."""
+import shutil
+import subprocess
+import sys
+
+
+PKG = {"wl-copy": "wl-clipboard"}  # command -> Fedora package
+
+
+def main() -> int:
+    missing = [t for t in ("cliphist", "fuzzel", "wl-copy") if not shutil.which(t)]
+    if missing:
+        print("whiteout-clipboard: missing: " + ", ".join(missing) +
+              " (sudo dnf install " + " ".join(sorted({PKG.get(t, t) for t in missing})) + ")", file=sys.stderr)
+        return 1
+    hist = subprocess.run(["cliphist", "list"], capture_output=True).stdout
+    if not hist:
+        subprocess.run(["notify-send", "Clipboard", "history is empty"]) if shutil.which("notify-send") else None
+        return 0
+    choice = subprocess.run(["fuzzel", "--dmenu"], input=hist, capture_output=True).stdout
+    if not choice.strip():
+        return 0
+    decoded = subprocess.run(["cliphist", "decode"], input=choice, capture_output=True).stdout
+    subprocess.run(["wl-copy"], input=decoded)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

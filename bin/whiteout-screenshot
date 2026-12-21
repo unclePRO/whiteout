@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""whiteout-screenshot: screenshots for Whiteout (grim + slurp + satty).
+
+  whiteout-screenshot area    pick a region, then annotate it in satty (save/copy from there)
+  whiteout-screenshot copy    pick a region, copy it straight to the clipboard
+  whiteout-screenshot full    whole screen: save to ~/Pictures/Screenshots and copy to clipboard
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+PKG = {"wl-copy": "wl-clipboard"}  # command -> Fedora package
+SHOTS = Path(os.environ.get("WHITEOUT_SCREENSHOTS") or Path.home() / "Pictures" / "Screenshots")
+
+
+def notify(msg: str) -> None:
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "Screenshot", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def need(*tools: str) -> bool:
+    missing = [t for t in tools if not shutil.which(t)]
+    if missing:
+        pkgs = sorted({PKG.get(t, t) for t in missing})
+        msg = "missing: " + ", ".join(missing) + " (sudo dnf install " + " ".join(pkgs) + ")"
+        print("whiteout-screenshot: " + msg, file=sys.stderr)
+        notify(msg)
+    return not missing
+
+
+def slurp_args() -> list:
+    """Selection overlay in the current theme's accent color."""
+    try:
+        base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+        accent = json.loads((Path(base) / "whiteout" / "theme.json").read_text())["colors"]["accent"]
+        return ["-c", accent + "ff", "-b", "#00000066", "-s", accent + "22", "-w", "1"]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
+def pick_region():
+    r = subprocess.run(["slurp"] + slurp_args(), capture_output=True, text=True)
+    geom = r.stdout.strip()
+    return geom if r.returncode == 0 and geom else None  # None = cancelled
+
+
+def filename() -> Path:
+    SHOTS.mkdir(parents=True, exist_ok=True)
+    return SHOTS / time.strftime("screenshot-%Y%m%d-%H%M%S.png")
+
+
+def grim(geom=None) -> bytes:
+    cmd = ["grim"] + (["-g", geom] if geom else []) + ["-"]
+    return subprocess.run(cmd, capture_output=True).stdout
+
+
+def main() -> int:
+    mode = sys.argv[1] if len(sys.argv) > 1 else "area"
+    if mode == "area":
+        if not need("grim", "slurp", "satty", "wl-copy"):
+            return 1
+        geom = pick_region()
+        if not geom:
+            return 0
+        png = grim(geom)
+        if not png:
+            notify("could not capture the screen")
+            return 1
+        out = filename()
+        subprocess.run(["satty", "--filename", "-", "--output-filename", str(out),
+                        "--copy-command", "wl-copy"], input=png)
+        return 0
+    if mode == "copy":
+        if not need("grim", "slurp", "wl-copy"):
+            return 1
+        geom = pick_region()
+        if not geom:
+            return 0
+        subprocess.run(["wl-copy", "--type", "image/png"], input=grim(geom))
+        notify("copied to clipboard")
+        return 0
+    if mode == "full":
+        if not need("grim", "wl-copy"):
+            return 1
+        png = grim()
+        if not png:
+            notify("could not capture the screen")
+            return 1
+        out = filename()
+        out.write_bytes(png)
+        subprocess.run(["wl-copy", "--type", "image/png"], input=png)
+        notify(f"saved to {out} and copied")
+        return 0
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
