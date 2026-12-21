@@ -1,10 +1,11 @@
 -- Autostart. See https://wiki.hypr.land/configuring/core/autostart/
 hl.on("hyprland.start", function()
-    -- Let D-Bus services (portals, notifications) see the Wayland session
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP")
+    -- Session: share the Wayland environment with D-Bus/systemd, then start whiteout-session.target
+    -- (it activates graphical-session.target, which the portals need), then the polkit agent.
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP && systemctl --user start whiteout-session.target && systemctl --user start hyprpolkitagent")
 
-    -- Polkit agent: lets apps ask for your admin password
-    hl.exec_cmd("systemctl --user start hyprpolkitagent")
+    -- Unlock KWallet with your login password (needs wallet password == login password)
+    hl.exec_cmd("for p in /usr/libexec/pam_kwallet_init /usr/lib/pam_kwallet_init /usr/lib64/libexec/pam_kwallet_init; do [ -x \"$p\" ] && exec \"$p\"; done")
 
     -- Wallpaper (starts hyprpaper and applies the saved wallpaper for the current mode)
     hl.exec_cmd("$HOME/.local/bin/whiteout-wallpaper apply")
