@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""whiteout-wallpaper: easy wallpapers for Whiteout (hyprpaper underneath).
+
+  whiteout-wallpaper pick          open a file chooser, set the wallpaper for the current mode
+  whiteout-wallpaper set FILE      set the wallpaper for the current mode
+  whiteout-wallpaper apply         re-apply the saved wallpaper (used at login and on theme switch)
+  whiteout-wallpaper check         verify the wallpaper folder and tools
+
+Each mode (white/black) remembers its own wallpaper.
+Wallpapers live in ~/Pictures/Wallpapers (override with WHITEOUT_WALLPAPERS).
+"""
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+EXTS = {".png", ".jpg", ".jpeg", ".webp", ".jxl"}
+RED, RESET = "\033[1;31m", "\033[0m"
+
+
+def repo_root() -> Path:
+    return Path(os.environ.get("WHITEOUT_HOME") or Path(__file__).resolve().parent.parent)
+
+
+def wall_dir() -> Path:
+    return Path(os.environ.get("WHITEOUT_WALLPAPERS") or Path.home() / "Pictures" / "Wallpapers")
+
+
+def state_dir() -> Path:
+    base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
+    return Path(base) / "whiteout"
+
+
+def current_mode() -> str:
+    try:
+        m = (state_dir() / "current").read_text().strip()
+        return m if m in ("white", "black") else "white"
+    except OSError:
+        return "white"
+
+
+def images(folder: Path) -> list:
+    try:
+        return sorted(p for p in folder.iterdir() if p.suffix.lower() in EXTS)
+    except OSError:
+        return []
+
+
+def warn(msg: str) -> None:
+    print(f"{RED}whiteout-wallpaper: WARNING: {msg}{RESET}", file=sys.stderr)
+    if shutil.which("notify-send"):
+        subprocess.run(["notify-send", "-u", "critical", "Whiteout: wallpaper folder", msg],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ensure_folder() -> Path:
+    """Make sure the wallpaper folder exists and has the default wallpapers. Warn loudly if it was missing."""
+    d = wall_dir()
+    existed = d.is_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    defaults = repo_root() / "wallpapers"
+    if defaults.is_dir():
+        for src in images(defaults):
+            if not (d / src.name).exists():
+                try:
+                    shutil.copy2(src, d / src.name)
+                except OSError:
+                    pass
+    if not existed:
+        warn(f"the wallpaper folder {d} was missing, so I recreated it. Whiteout only shows "
+             f"wallpapers from this folder: put your images (png, jpg, webp) in {d} "
+             f"or they will not show up in the picker or as your wallpaper.")
+    return d
+
+
+def saved_file(mode: str) -> Path:
+    return state_dir() / f"wallpaper-{mode}"
+
+
+def choose_wallpaper(mode: str) -> Path | None:
+    d = ensure_folder()
+    try:
+        p = Path(saved_file(mode).read_text().strip())
+        if p.is_file():
+            return p
+    except OSError:
+        pass
+    default = d / f"whiteout-{mode}.jpg"
+    if default.is_file():
+        return default
+    # Defaults were deleted and nothing was picked for this mode yet: take the 1st image for white
+    # and the 2nd for black (same one if there is only one), so the modes still look different.
+    imgs = images(d)
+    if not imgs:
+        return None
+    return imgs[1] if mode == "black" and len(imgs) > 1 else imgs[0]
+
+
+def monitor_names() -> list:
+    import json
+    try:
+        out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout
+        return [m["name"] for m in json.loads(out)]
+    except (OSError, ValueError, subprocess.SubprocessError, KeyError):
+        return []
+
+
+def hyprpaper_running() -> bool:
+    return subprocess.run(["pgrep", "-x", "hyprpaper"], stdout=subprocess.DEVNULL).returncode == 0
+
+
+def apply(path: Path) -> bool:
+    if not shutil.which("hyprpaper"):
+        print("whiteout-wallpaper: hyprpaper is not installed (sudo dnf install hyprpaper)", file=sys.stderr)
+        return False
+    if not hyprpaper_running():
+        subprocess.Popen(["hyprpaper"], start_new_session=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(40):  # wait up to ~10s for hyprpaper and the monitors to be ready
+        names = monitor_names()
+        if names:
+            ok = True
+            for name in names:
+                r = subprocess.run(["hyprctl", "hyprpaper", "wallpaper", f"{name}, {path}, cover"],
+                                   capture_output=True, text=True, timeout=5)
+                if r.returncode != 0 or "error" in (r.stdout + r.stderr).lower():
+                    ok = False
+            if ok:
+                return True
+        time.sleep(0.25)
+    print("whiteout-wallpaper: could not reach hyprpaper (is Hyprland running?)", file=sys.stderr)
+    return False
+
+
+def set_wallpaper(file: str) -> int:
+    p = Path(file).expanduser().resolve()
+    if not p.is_file() or p.suffix.lower() not in EXTS:
+        print(f"whiteout-wallpaper: not an image file: {p}", file=sys.stderr)
+        return 1
+    mode = current_mode()
+    saved_file(mode).parent.mkdir(parents=True, exist_ok=True)
+    saved_file(mode).write_text(str(p) + "\n")
+    return 0 if apply(p) else 1
+
+
+def pick() -> int:
+    d = ensure_folder()
+    if not images(d):
+        warn(f"no images found in {d}. Add some images there and try again.")
+        return 1
+    pats = " ".join(f"*{e}" for e in sorted(EXTS))
+    if shutil.which("zenity"):
+        cmd = ["zenity", "--file-selection", "--title=Choose a wallpaper", f"--filename={d}/",
+               f"--file-filter=Images | {pats}"]
+    elif shutil.which("kdialog"):
+        cmd = ["kdialog", "--title", "Choose a wallpaper", "--getopenfilename", str(d), f"Images ({pats})"]
+    else:
+        print("whiteout-wallpaper: no file chooser found. Install one: sudo dnf install zenity\n"
+              "or set a wallpaper directly: whiteout-wallpaper set /path/to/image.jpg", file=sys.stderr)
+        return 1
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    choice = r.stdout.strip()
+    if r.returncode != 0 or not choice:
+        return 0  # cancelled
+    return set_wallpaper(choice)
+
+
+def apply_saved() -> int:
+    p = choose_wallpaper(current_mode())
+    if p is None:
+        warn(f"no wallpapers found in {wall_dir()}. Put images there (png, jpg, webp).")
+        return 1
+    return 0 if apply(p) else 1
+
+
+def check() -> int:
+    d = wall_dir()
+    problems = 0
+    if not d.is_dir():
+        warn(f"wallpaper folder {d} is missing. Run `whiteout-wallpaper apply` to recreate it.")
+        problems += 1
+    elif not images(d):
+        warn(f"no images in {d}")
+        problems += 1
+    else:
+        print(f"ok: {len(images(d))} image(s) in {d}")
+    for tool in ("hyprpaper", "hyprctl"):
+        print(f"{'ok' if shutil.which(tool) else 'MISSING'}: {tool}")
+        problems += 0 if shutil.which(tool) else 1
+    print("file chooser:", "zenity" if shutil.which("zenity") else "kdialog" if shutil.which("kdialog") else "NONE")
+    return 1 if problems else 0
+
+
+def main() -> int:
+    a = sys.argv[1:]
+    if not a or a[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
+    cmd = a[0]
+    if cmd == "pick":
+        return pick()
+    if cmd == "set" and len(a) == 2:
+        return set_wallpaper(a[1])
+    if cmd == "apply":
+        return apply_saved()
+    if cmd == "check":
+        return check()
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
