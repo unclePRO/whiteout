@@ -36,7 +36,7 @@ preflight_run() {
   ok "running as $(id -un)"
 
   local f
-  for f in bin/whiteout-theme themes/white.json themes/black.json config/hypr/hyprland.lua config/systemd/user wallpapers assets/fonts config/quickshell/whiteout/shell.qml packages/copr.list; do
+  for f in bin/whiteout-theme themes/white.json themes/black.json config/hypr/hyprland.lua config/systemd/user wallpapers assets/fonts config/quickshell/whiteout/shell.qml config/kitty/whiteout.conf packages/copr.list; do
     [[ -e $REPO_DIR/$f ]] || die "Missing $f. Run install.sh from a complete copy of the Whiteout repository."
   done
 

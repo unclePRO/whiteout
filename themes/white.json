@@ -24,6 +24,9 @@
     "shadowColor": "#000000",
     "shadowOpacity": 0.22
   },
+  "glass": {
+    "terminalOpacity": 0.66
+  },
   "terminal": {
     "color0": "#0B1620",
     "color1": "#D6483A",

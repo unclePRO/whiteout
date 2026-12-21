@@ -41,3 +41,48 @@ hl.layer_rule({
     blur         = true,
     ignore_alpha = 0.5,
 })
+
+-- Lone window = no gaps, no border, no rounding ("smart gaps"). The moment a second tiled window
+-- appears on the workspace, borders and gaps come back. Floating windows are not affected.
+-- The s[false] part ignores special workspaces (scratchpads). See wiki: configuring > code snippets.
+hl.workspace_rule({ workspace = "w[tv1]s[false]", gaps_out = 0, gaps_in = 0 })
+hl.workspace_rule({ workspace = "f[1]s[false]",   gaps_out = 0, gaps_in = 0 })
+hl.window_rule({ match = { float = false, workspace = "w[tv1]s[false]" }, border_size = 0 })
+hl.window_rule({ match = { float = false, workspace = "w[tv1]s[false]" }, rounding    = 0 })
+hl.window_rule({ match = { float = false, workspace = "f[1]s[false]"   }, border_size = 0 })
+hl.window_rule({ match = { float = false, workspace = "f[1]s[false]"   }, rounding    = 0 })
+
+-- Glass for notifications (mako draws them slightly see-through, this blurs what is behind).
+hl.layer_rule({
+    name  = "whiteout-notifications-blur",
+    match = { namespace = "^notifications$" },
+
+    blur         = true,
+    ignore_alpha = 0.3,
+})
+
+-- Glass for the app launcher (fuzzel) once it is themed translucent.
+hl.layer_rule({
+    name  = "whiteout-launcher-blur",
+    match = { namespace = "^launcher$" },
+
+    blur         = true,
+    ignore_alpha = 0.3,
+})
+
+-- Glass for ordinary apps. kitty makes itself translucent (see config/kitty), but most apps draw an
+-- opaque window, so Hyprland has to make them see-through. Add the classes you like to this list
+-- (find a class with: hyprctl clients | grep class). "0.88" = 88% opaque, the rest shows blurred glass.
+-- Do NOT add browsers or video players: their pages would turn see-through too.
+local glass_apps = {
+    ["org.kde.dolphin"] = 0.88,
+    ["pavucontrol"]     = 0.88,
+}
+for class, opacity in pairs(glass_apps) do
+    hl.window_rule({
+        name  = "whiteout-glass-" .. class,
+        match = { class = "^" .. class .. "$" },
+
+        opacity = tostring(opacity) .. " override " .. tostring(opacity) .. " override",
+    })
+end

@@ -9,6 +9,16 @@ url_color               {{ colors.accent }}
 active_border_color     {{ colors.accent }}
 inactive_border_color   {{ colors.border }}
 
+# Glass: the terminal is translucent and Hyprland blurs what is behind it (see modules/look.lua).
+background_opacity      {{ glass.terminalOpacity }}
+
+# Tabs
+tab_bar_background      none
+active_tab_foreground   {{ colors.onAccent }}
+active_tab_background   {{ colors.accent }}
+inactive_tab_foreground {{ colors.textMuted }}
+inactive_tab_background {{ colors.surface }}
+
 color0  {{ terminal.color0 }}
 color1  {{ terminal.color1 }}
 color2  {{ terminal.color2 }}
