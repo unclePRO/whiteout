@@ -9,18 +9,21 @@ MISSING_FEDORA=()
 MISSING_OPTIONAL=()
 
 preflight_needs() { # which packages from the lists are not installed yet
-  local p
+  local p list
   MISSING_COPR=() MISSING_FEDORA=() MISSING_OPTIONAL=()
+  list=$REPO_DIR/packages/copr.list
   while IFS= read -r p; do
-    if ! pkg_installed "$p"; then MISSING_COPR+=("$p"); fi
-  done < <(list_packages "$REPO_DIR/packages/copr.list")
+    if ! pkg_satisfied "$list" "$p"; then MISSING_COPR+=("$p"); fi
+  done < <(list_packages "$list")
+  list=$REPO_DIR/packages/fedora.list
   while IFS= read -r p; do
-    if ! pkg_installed "$p"; then MISSING_FEDORA+=("$p"); fi
-  done < <(list_packages "$REPO_DIR/packages/fedora.list")
+    if ! pkg_satisfied "$list" "$p"; then MISSING_FEDORA+=("$p"); fi
+  done < <(list_packages "$list")
   if (( ! MINIMAL )); then
+    list=$REPO_DIR/packages/optional.list
     while IFS= read -r p; do
-      if ! pkg_installed "$p"; then MISSING_OPTIONAL+=("$p"); fi
-    done < <(list_packages "$REPO_DIR/packages/optional.list")
+      if ! pkg_satisfied "$list" "$p"; then MISSING_OPTIONAL+=("$p"); fi
+    done < <(list_packages "$list")
   fi
 }
 
