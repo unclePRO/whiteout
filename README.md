@@ -1,9 +1,7 @@
 <div align="center">
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
-  <img alt="Whiteout" src="docs/images/banner-light.svg" width="100%">
-</picture>
+<img alt="Whiteout" src="docs/images/banner-light.svg#gh-light-mode-only" width="100%">
+<img alt="Whiteout" src="docs/images/banner-dark.svg#gh-dark-mode-only" width="100%">
 
 <br>
 

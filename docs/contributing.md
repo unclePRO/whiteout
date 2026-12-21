@@ -1,11 +1,9 @@
 <a id="top"></a>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/strip-dark.svg">
-  <img alt="" src="images/strip-light.svg" width="100%">
-</picture>
+<img alt="" src="images/strip-light.svg#gh-light-mode-only" width="100%">
+<img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub>[Docs](README.md) · [Install](installation.md) · [Keys](keybinds.md) · [Theming](theming.md) · [Wallpapers](wallpapers.md) · [Screenshots](screenshots.md) · [Desktop](desktop.md) · [Help](troubleshooting.md) · [Contribute](contributing.md)</sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Contribute
 
@@ -112,4 +110,4 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 
 ---
 
-<p align="center"><sub>← [Help](troubleshooting.md) &nbsp;·&nbsp; [Back to top](#top)</sub></p>
+<p align="center"><sub>← <a href="troubleshooting.md">Help</a> &nbsp;·&nbsp; <a href="#top">Back to top</a></sub></p>
