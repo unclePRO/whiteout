@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""whiteout-osd: change the volume, the microphone or the screen brightness, and show the popup.
+
+  whiteout-osd volume up|down|mute     speakers (5% a step; going up also unmutes)
+  whiteout-osd mic mute                microphone on/off
+  whiteout-osd brightness up|down      screen brightness (5% a step)
+  whiteout-osd show volume|mic|brightness   only show the popup with the current value
+
+The popup itself is drawn by the Quickshell bar (config/quickshell/whiteout/Osd.qml). This command tells
+it what to show with:  quickshell -c whiteout ipc call osd show KIND VALUE MUTED
+The keys are bound in config/hypr/modules/binds.lua.
+"""
+import re
+import subprocess
+import sys
+
+STEP = "5%"
+SINK = "@DEFAULT_AUDIO_SINK@"
+SOURCE = "@DEFAULT_AUDIO_SOURCE@"
+BRIGHTNESS = ["brightnessctl", "-e4", "-n2"]  # the same curve for setting and reading, so the popup tells the truth
+
+
+def run(cmd: list) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def audio_level(target: str):
+    """(level 0..1, muted) from wpctl, or None if there is no sound device."""
+    out = run(["wpctl", "get-volume", target])
+    found = re.search(r"Volume:\s*([0-9]*\.?[0-9]+)", out)
+    if not found:
+        return None
+    return float(found.group(1)), "[MUTED]" in out
+
+
+def brightness_level():
+    """Screen brightness 0..1, or None if there is no backlight."""
+    rows = run(BRIGHTNESS + ["-m", "info"]).strip().splitlines()
+    if not rows:
+        return None
+    fields = rows[0].split(",")  # device,class,current,percent,max
+    try:
+        return float(fields[3].rstrip("%")) / 100
+    except (IndexError, ValueError):
+        return None
+
+
+def popup(kind: str, value: float, muted: bool) -> None:
+    """Ask the bar to show the popup. The newer command line takes -c before ipc; try the other order too."""
+    tail = ["call", "osd", "show", kind, f"{max(0.0, min(1.0, value)):.3f}", "true" if muted else "false"]
+    for cmd in (["quickshell", "-c", "whiteout", "ipc", *tail], ["quickshell", "ipc", "-c", "whiteout", *tail]):
+        try:
+            if subprocess.run(cmd, capture_output=True, timeout=3).returncode == 0:
+                return
+        except (OSError, subprocess.SubprocessError):
+            return  # no quickshell, nothing to show
+
+
+def show(kind: str, unmute: bool = False) -> int:
+    if kind == "brightness":
+        level = brightness_level()
+        muted = False
+    else:
+        state = audio_level(SINK if kind == "volume" else SOURCE)
+        level, muted = state if state else (None, False)
+        if unmute and muted:  # turning the volume up while muted unmutes (the popup then shows it as on)
+            run(["wpctl", "set-mute", SINK, "0"])
+            muted = False
+    if level is None:
+        print(f"whiteout-osd: cannot read the {kind} (is wireplumber / brightnessctl working?)", file=sys.stderr)
+        return 1
+    popup(kind, level, muted)
+    return 0
+
+
+def main(argv: list) -> int:
+    if len(argv) == 2 and argv[0] == "volume" and argv[1] in ("up", "down", "mute"):
+        if argv[1] == "up":
+            run(["wpctl", "set-volume", "-l", "1", SINK, STEP + "+"])  # -l 1: never above 100%
+        elif argv[1] == "down":
+            run(["wpctl", "set-volume", SINK, STEP + "-"])
+        else:
+            run(["wpctl", "set-mute", SINK, "toggle"])
+        return show("volume", unmute=argv[1] == "up")
+    if len(argv) == 2 and argv[0] == "mic" and argv[1] == "mute":
+        run(["wpctl", "set-mute", SOURCE, "toggle"])
+        return show("mic")
+    if len(argv) == 2 and argv[0] == "brightness" and argv[1] in ("up", "down"):
+        run(BRIGHTNESS + ["set", STEP + ("+" if argv[1] == "up" else "-")])
+        return show("brightness")
+    if len(argv) == 2 and argv[0] == "show" and argv[1] in ("volume", "mic", "brightness"):
+        return show(argv[1])
+    print(__doc__.split("\n\n")[1], file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
