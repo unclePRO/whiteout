@@ -2,7 +2,7 @@
 //   Icon { name: "wifi3"; color: Theme.text; size: 18 }
 // The drawings are original SVG paths on a 24 x 24 grid (stroke or fill), kept right here so that
 // nothing else has to be loaded. Names: wifi0..wifi3, wifiOff, ethernet, lock, speaker0..speaker2,
-// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, chipA..chipE.
+// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, chipA..chipE.
 import QtQuick
 import QtQuick.Shapes
 
@@ -102,6 +102,48 @@ Item {
         previous: [
             { d: "M18 5.5 v13 l-9 -6.5 z", fill: true },
             { d: "M6 5.5 v13" }
+        ],
+        bluetooth: [
+            { d: "M7 7.5 L17 16.5 L12 21 V3 L17 7.5 L7 16.5" }
+        ],
+        bluetoothOff: [
+            { d: "M7 7.5 L17 16.5 L12 21 V3 L17 7.5 L7 16.5", o: 0.45 },
+            { d: "M4 4 L20 20" }
+        ],
+        bluetoothLinked: [
+            { d: "M7 7.5 L17 16.5 L12 21 V3 L17 7.5 L7 16.5" },
+            { d: "M3.3 12 h0.02 M20.7 12 h0.02" }
+        ],
+        bell: [
+            { d: "M6 16.2 V11 a6 6 0 0 1 12 0 v5.2 l1.6 2 h-15.2 z" },
+            { d: "M10 20.6 a2 2 0 0 0 4 0" }
+        ],
+        bellOff: [
+            { d: "M6 16.2 V11 a6 6 0 0 1 12 0 v5.2 l1.6 2 h-15.2 z", o: 0.45 },
+            { d: "M10 20.6 a2 2 0 0 0 4 0", o: 0.45 },
+            { d: "M4 4 L20 20" }
+        ],
+        sun: [
+            { d: "M7.8 12 a4.2 4.2 0 1 0 8.4 0 a4.2 4.2 0 1 0 -8.4 0 z" },
+            { d: "M12 2.8 v2.4 M12 18.8 v2.4 M2.8 12 h2.4 M18.8 12 h2.4 M5.5 5.5 l1.7 1.7 M16.8 16.8 l1.7 1.7 M18.5 5.5 l-1.7 1.7 M7.2 16.8 l-1.7 1.7" }
+        ],
+        moon: [
+            { d: "M19.6 14.4 A8 8 0 1 1 9.6 4.4 A6.4 6.4 0 0 0 19.6 14.4 z" }
+        ],
+        chevronDown: [
+            { d: "M6 9.5 l6 6 l6 -6" }
+        ],
+        chevronUp: [
+            { d: "M6 14.5 l6 -6 l6 6" }
+        ],
+        chevronLeft: [
+            { d: "M14.5 6 l-6 6 l6 6" }
+        ],
+        close: [
+            { d: "M6.5 6.5 l11 11 M17.5 6.5 l-11 11" }
+        ],
+        check: [
+            { d: "M5.5 12.5 l4.5 4.5 l8.5 -9.5" }
         ],
         chipA: [
             { d: "M7.7 5.5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v8.6 a2.2 2.2 0 0 1 -2.2 2.2 h-8.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 a2.2 2.2 0 0 1 2.2 -2.2 z" },
