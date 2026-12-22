@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """whiteout-clipboard: pick something from your clipboard history (cliphist + fuzzel) and copy it again."""
+import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 
 PKG = {"wl-copy": "wl-clipboard"}  # command -> Fedora package
@@ -18,7 +20,9 @@ def main() -> int:
     if not hist:
         subprocess.run(["notify-send", "Clipboard", "history is empty"]) if shutil.which("notify-send") else None
         return 0
-    choice = subprocess.run(["fuzzel", "--dmenu"], input=hist, capture_output=True).stdout
+    theme = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state") / "whiteout" / "fuzzel.ini"
+    config = ["--config", str(theme)] if theme.is_file() else []  # the Whiteout colors, if they have been written
+    choice = subprocess.run(["fuzzel", *config, "--dmenu"], input=hist, capture_output=True).stdout
     if not choice.strip():
         return 0
     decoded = subprocess.run(["cliphist", "decode"], input=choice, capture_output=True).stdout
