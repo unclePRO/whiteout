@@ -5,6 +5,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 30
     height: 26
@@ -33,7 +34,7 @@ BarButton {
     Icon {
         anchors.centerIn: parent
         size: 18
-        color: root.muted ? Theme.textMuted : Theme.text
+        color: root.muted ? Theme.barMuted : Theme.barText
         name: root.speakerName
     }
 

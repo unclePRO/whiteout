@@ -7,6 +7,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 30
     height: 26
@@ -40,7 +41,7 @@ BarButton {
     Icon {
         anchors.centerIn: parent
         size: 18
-        color: (root.wiredUp || root.wifiUp) ? Theme.text : Theme.textMuted
+        color: (root.wiredUp || root.wifiUp) ? Theme.barText : Theme.barMuted
         name: root.wiredUp ? "ethernet" : (root.wifiUp ? "wifi" + root.level : "wifiOff")
     }
 

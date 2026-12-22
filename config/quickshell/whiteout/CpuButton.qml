@@ -3,6 +3,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 32
     height: 26
@@ -44,8 +45,8 @@ BarButton {
     }
 
     readonly property color tint: worst < 0.5
-        ? mix(Theme.textMuted, Theme.warning, worst / 0.5)
-        : mix(Theme.warning, Theme.danger, (worst - 0.5) / 0.5)
+        ? mix(Theme.barMuted, Theme.barWarning, worst / 0.5)
+        : mix(Theme.barWarning, Theme.barDanger, (worst - 0.5) / 0.5)
 
 
     Icon {

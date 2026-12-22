@@ -5,6 +5,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 30
     height: 26
@@ -30,7 +31,7 @@ BarButton {
         anchors.centerIn: parent
         size: 18
         name: Notifs.dnd ? "bellOff" : "bell"
-        color: Notifs.dnd ? Theme.textMuted : Theme.text
+        color: Notifs.dnd ? Theme.barMuted : Theme.barText
     }
 
     // the count badge
@@ -41,13 +42,13 @@ BarButton {
         radius: 7
         x: parent.width - width - 1
         y: 0
-        color: Theme.accent
+        color: Theme.barAccent
 
         Text {
             id: badge
             anchors.centerIn: parent
             text: root.unread > 9 ? "9+" : root.unread
-            color: Theme.accentContrast
+            color: Theme.barAccentContrast
             font.pixelSize: 9
             font.bold: true
         }

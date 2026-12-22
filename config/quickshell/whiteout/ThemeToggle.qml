@@ -5,6 +5,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 30
     height: 26
@@ -22,7 +23,7 @@ BarButton {
             anchors.centerIn: parent
             name: "sun"
             size: 18
-            color: Theme.text
+            color: Theme.barText
             opacity: root.dark ? 0 : 1
             rotation: root.dark ? 90 : 0
             scale: root.dark ? 0.4 : 1
@@ -35,7 +36,7 @@ BarButton {
             anchors.centerIn: parent
             name: "moon"
             size: 18
-            color: Theme.text
+            color: Theme.barText
             opacity: root.dark ? 1 : 0
             rotation: root.dark ? 0 : -90
             scale: root.dark ? 1 : 0.4

@@ -6,6 +6,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     readonly property var items: SystemTray.items ? Array.from(SystemTray.items.values) : []
     // status 2 = the app asks for attention (a blue dot is shown on the chevron)
@@ -31,7 +32,7 @@ BarButton {
         anchors.centerIn: parent
         size: 14
         name: panel.open ? "chevronUp" : "chevronDown"
-        color: Theme.text
+        color: Theme.barText
     }
 
     Rectangle {
@@ -41,7 +42,7 @@ BarButton {
         radius: 3
         x: parent.width - 8
         y: 3
-        color: Theme.accent
+        color: Theme.barAccent
     }
 
     onClicked: {

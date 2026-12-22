@@ -7,6 +7,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     readonly property var bat: UPower.displayDevice
     readonly property bool present: bat !== null && bat.isPresent && bat.type === UPowerDeviceType.Battery
@@ -19,7 +20,7 @@ BarButton {
     height: 26
     active: panel.open
 
-    readonly property color tint: low ? Theme.danger : (charging ? Theme.success : Theme.text)
+    readonly property color tint: low ? Theme.barDanger : (charging ? Theme.barSuccess : Theme.barText)
 
     function fmt(seconds) {
         if (!seconds || seconds <= 0)
@@ -69,7 +70,7 @@ BarButton {
             size: 11
             name: "bolt"
             // dark bolt on the filled part, readable on both modes
-            color: Theme.bg
+            color: Theme.barBottom
         }
     }
 
@@ -233,32 +234,44 @@ BarButton {
                     font.pixelSize: 12
                 }
 
+                // equal-width buttons with just an icon each (leaf = saver, scale = balanced, gauge = performance)
                 Row {
+                    id: modeRow
+                    width: parent.width
                     spacing: 6
+                    readonly property int count: PowerProfiles.hasPerformanceProfile ? 3 : 2
+
                     Repeater {
                         model: [
-                            { label: "Saver", value: PowerProfile.PowerSaver },
-                            { label: "Balanced", value: PowerProfile.Balanced },
-                            { label: "Performance", value: PowerProfile.Performance }
+                            { icon: "leaf", value: PowerProfile.PowerSaver },
+                            { icon: "scale", value: PowerProfile.Balanced },
+                            { icon: "gauge", value: PowerProfile.Performance }
                         ]
 
                         delegate: BarButton {
                             id: mode
                             required property var modelData
                             readonly property bool usable: modelData.value !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile
-                            width: (modes.width - 12) / 3
-                            height: 28
-                            cornerRadius: 6
+                            width: usable ? (modeRow.width - modeRow.spacing * (modeRow.count - 1)) / modeRow.count : 0
+                            height: 42
+                            cornerRadius: 8
                             active: PowerProfiles.profile === modelData.value
                             visible: usable
                             onClicked: PowerProfiles.profile = modelData.value
 
-                            Text {
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 8
+                                color: "transparent"
+                                border.width: mode.active ? 1 : 0
+                                border.color: Theme.accent
+                            }
+
+                            Icon {
                                 anchors.centerIn: parent
-                                text: mode.modelData.label
-                                color: mode.active ? Theme.accent : Theme.text
-                                font.pixelSize: 12
-                                font.bold: mode.active
+                                size: 22
+                                name: mode.modelData.icon
+                                color: mode.active ? Theme.accent : Theme.textMuted
                             }
                         }
                     }

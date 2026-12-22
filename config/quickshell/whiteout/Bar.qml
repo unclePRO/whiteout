@@ -1,7 +1,7 @@
-// The top bar: a thin full-width strip with a crisp 1 px bottom edge and a soft shadow under it.
+// The top bar: a thin full-width strip of dark glass with a line of light along the bottom and a soft shadow under it.
+// White mode: deep glacier water under a rim of ice. Black mode: the same strip, nearly black, with a dim teal rim.
 //   left: Fedora logo menu, workspaces     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
-// White mode is translucent so Hyprland can blur what is behind it (frosted glass);
-// black mode is solid (Theme.barOpacity).
+// It is slightly see-through (Theme.barOpacity), so Hyprland's glass behind it shows a little.
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
@@ -23,6 +23,11 @@ PanelWindow {
     exclusiveZone: Theme.barHeight
     color: "transparent"
 
+    // the color of light on the bar's edge, at a share (0..1) of its full strength
+    function rim(share) {
+        return Qt.rgba(Theme.edgeColor.r, Theme.edgeColor.g, Theme.edgeColor.b, Theme.edgeOpacity * share);
+    }
+
     // Clicks on the shadow strip go through to the window below.
     mask: Region {
         item: body
@@ -39,9 +44,41 @@ PanelWindow {
             right: parent.right
         }
         height: Theme.barHeight
-        color: Qt.rgba(Theme.bg.r, Theme.bg.g, Theme.bg.b, Theme.barOpacity)
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(Theme.barTop.r, Theme.barTop.g, Theme.barTop.b, Theme.barOpacity) }
+            GradientStop { position: 1.0; color: Qt.rgba(Theme.barBottom.r, Theme.barBottom.g, Theme.barBottom.b, Theme.barOpacity) }
+        }
 
-        // Crisp 1 px edge along the bottom: it is what separates the bar from the wallpaper.
+        // Light sinking into the ice: a few wide, uneven patches, so the strip is not one flat color.
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.00; color: bar.rim(0.05) }
+                GradientStop { position: 0.13; color: bar.rim(0.015) }
+                GradientStop { position: 0.31; color: bar.rim(0.07) }
+                GradientStop { position: 0.44; color: bar.rim(0.02) }
+                GradientStop { position: 0.68; color: bar.rim(0.055) }
+                GradientStop { position: 0.83; color: bar.rim(0.0) }
+                GradientStop { position: 1.00; color: bar.rim(0.04) }
+            }
+        }
+
+        // The rim glows a little into the glass above it.
+        Rectangle {
+            anchors {
+                left: parent.left
+                right: parent.right
+                bottom: parent.bottom
+            }
+            height: 7
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: bar.rim(0.0) }
+                GradientStop { position: 1.0; color: bar.rim(0.13) }
+            }
+        }
+
+        // The rim: a 1 px line of ice along the bottom, brighter on some stretches than on others.
         Rectangle {
             anchors {
                 left: parent.left
@@ -49,7 +86,17 @@ PanelWindow {
                 bottom: parent.bottom
             }
             height: 1
-            color: Qt.rgba(Theme.edgeColor.r, Theme.edgeColor.g, Theme.edgeColor.b, Theme.edgeOpacity)
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0.00; color: bar.rim(0.45) }
+                GradientStop { position: 0.09; color: bar.rim(0.95) }
+                GradientStop { position: 0.27; color: bar.rim(0.40) }
+                GradientStop { position: 0.41; color: bar.rim(0.70) }
+                GradientStop { position: 0.55; color: bar.rim(0.35) }
+                GradientStop { position: 0.74; color: bar.rim(1.00) }
+                GradientStop { position: 0.88; color: bar.rim(0.50) }
+                GradientStop { position: 1.00; color: bar.rim(0.75) }
+            }
         }
     }
 

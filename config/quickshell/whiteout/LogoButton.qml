@@ -5,6 +5,7 @@ import QtQuick
 
 BarButton {
     id: root
+    onBar: true
 
     width: 28
     height: 26
@@ -16,7 +17,7 @@ BarButton {
     }
 
     readonly property var entries: [
-        { label: "Launcher", command: "fuzzel" },
+        { label: "Launcher", command: "$HOME/.local/bin/whiteout-launcher" },
         { label: "Wallpaper", command: "$HOME/.local/bin/whiteout-wallpaper pick" },
         { label: "Screenshot", command: "$HOME/.local/bin/whiteout-screenshot area" },
         { divider: true },
@@ -42,7 +43,7 @@ BarButton {
         anchors.centerIn: parent
         visible: root.logo === ""
         text: "F"
-        color: Theme.accent
+        color: Theme.barAccent
         font.pixelSize: 15
         font.bold: true
     }

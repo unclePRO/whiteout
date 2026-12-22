@@ -11,6 +11,7 @@ Row {
 
         delegate: BarButton {
             id: ws
+            onBar: true
             required property var modelData
 
             // special workspaces (scratchpad) have negative ids and are not shown
@@ -19,14 +20,15 @@ Row {
             height: 26
             active: modelData.focused
 
-            onClicked: modelData.activate()
+            // Hyprland 0.57 is configured in Lua, so the dispatch is a Lua expression, not "workspace N"
+            onClicked: Hyprland.dispatch("hl.dsp.focus({ workspace = " + modelData.id + " })")
 
             Text {
                 anchors.centerIn: parent
                 text: ws.modelData.id
                 font.family: Theme.fontDisplay
                 font.pixelSize: 15
-                color: ws.modelData.focused ? Theme.accent : (ws.modelData.urgent ? Theme.warning : Theme.textMuted)
+                color: ws.modelData.focused ? Theme.barAccent : (ws.modelData.urgent ? Theme.barWarning : Theme.barMuted)
                 Behavior on color {
                     ColorAnimation { duration: 150 }
                 }
@@ -42,7 +44,7 @@ Row {
                 height: 2
                 radius: 1
                 width: ws.modelData.focused ? 12 : 0
-                color: Theme.accent
+                color: Theme.barAccent
                 Behavior on width {
                     NumberAnimation { duration: 180; easing.type: Easing.OutBack }
                 }

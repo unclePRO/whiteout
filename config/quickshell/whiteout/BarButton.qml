@@ -8,6 +8,8 @@ Item {
     id: root
 
     property bool active: false        // keeps the wash on, e.g. for the open menu
+    property bool onBar: false         // true for the buttons on the bar itself, false inside menus
+    readonly property color tone: onBar ? Theme.barAccent : Theme.accent
     property real cornerRadius: Theme.radius
     default property alias content: slot.data
 
@@ -30,7 +32,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: root.cornerRadius
-        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, root.wash)
+        color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, root.wash)
         clip: true
 
         Rectangle {
@@ -44,7 +46,7 @@ Item {
             height: size
             radius: size / 2
             opacity: 0
-            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
+            color: Qt.rgba(root.tone.r, root.tone.g, root.tone.b, 0.45)
         }
     }
 

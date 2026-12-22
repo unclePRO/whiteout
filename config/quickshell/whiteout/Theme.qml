@@ -40,6 +40,18 @@ Singleton {
     property color warning: "#FFB020"
     property color danger: "#FF5252"
 
+    // ---- the bar has its own colors: in white mode it is deep glacier blue with pale ice on it, so it stands out from
+    // the pale terminals and wallpaper. Menus and popups use the colors above.
+    property color barTop: "#0C1510"
+    property color barBottom: "#040705"
+    property color barText: "#E6F2E8"
+    property color barMuted: "#7F9585"
+    property color barAccent: "#39FF14"
+    property color barAccentContrast: "#04110A"
+    property color barSuccess: "#39FF14"
+    property color barWarning: "#FFB020"
+    property color barDanger: "#FF5252"
+
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
 
     function apply(raw) {
@@ -63,6 +75,16 @@ Singleton {
             root.success = c.success;
             root.warning = c.warning;
             root.danger = c.danger;
+            const b = d.bar || {};     // (missing only until whiteout-theme has written the file once after an update)
+            root.barTop = b.top || c.bg;
+            root.barBottom = b.bottom || c.bg;
+            root.barText = b.text || c.text;
+            root.barMuted = b.textMuted || c.textMuted;
+            root.barAccent = b.accent || c.accent;
+            root.barAccentContrast = b.onAccent || c.onAccent;
+            root.barSuccess = b.success || c.success;
+            root.barWarning = b.warning || c.warning;
+            root.barDanger = b.danger || c.danger;
         } catch (e) {
             console.warn("whiteout: could not read the theme colors: " + e);
         }
