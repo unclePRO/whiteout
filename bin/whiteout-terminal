@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""whiteout-terminal: open kitty. Every terminal gets its own cracked-ice picture, drawn for it (see whiteout-ice).
+
+  whiteout-terminal [kitty options]
+
+In the battery saver power mode there is no picture, only kitty's plain blur. If anything about the picture
+fails, kitty still opens, just without a picture of its own.
+"""
+import importlib.machinery
+import importlib.util
+import os
+import sys
+
+
+def main(argv: list) -> None:
+    sys.dont_write_bytecode = True   # no __pycache__ folder in the install folder or in your git checkout
+    here = os.path.dirname(os.path.realpath(__file__))
+    try:
+        loader = importlib.machinery.SourceFileLoader("whiteout_ice", os.path.join(here, "whiteout-ice"))
+        spec = importlib.util.spec_from_loader("whiteout_ice", loader)
+        ice = importlib.util.module_from_spec(spec)
+        loader.exec_module(ice)
+        ice.terminal(argv)   # becomes kitty, so this only returns if kitty could not be started
+    except Exception:
+        pass
+    try:
+        os.execvp("kitty", ["kitty", *argv])
+    except OSError:
+        print("whiteout-terminal: kitty is not installed (sudo dnf install kitty)", file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
