@@ -61,13 +61,31 @@ hl.layer_rule({
     ignore_alpha = 0.3,
 })
 
--- Glass for the app launcher (fuzzel) once it is themed translucent.
+-- Glass for the app launcher (fuzzel, see themes/templates/fuzzel.ini.tpl).
 hl.layer_rule({
     name  = "whiteout-launcher-blur",
     match = { namespace = "^launcher$" },
 
     blur         = true,
     ignore_alpha = 0.3,
+})
+
+-- Glass for the volume / brightness popup (config/quickshell/whiteout/Osd.qml).
+hl.layer_rule({
+    name  = "whiteout-osd-blur",
+    match = { namespace = "^whiteout-osd$" },
+
+    blur         = true,
+    ignore_alpha = 0.3,
+})
+
+-- The frozen picture shown while a screenshot region is picked (config/quickshell/whiteout/Freeze.qml):
+-- it must be there at once, not fade in over the moving screen.
+hl.layer_rule({
+    name  = "whiteout-freeze-noanim",
+    match = { namespace = "^whiteout-freeze$" },
+
+    no_anim = true,
 })
 
 -- Glass for ordinary apps. kitty makes itself translucent (see config/kitty), but most apps draw an
