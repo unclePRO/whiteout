@@ -1,6 +1,6 @@
 -- Keybindings. See https://wiki.hypr.land/configuring/core/binds/
 local p = require("modules/programs")
-local mainMod, terminal, fileManager, menu = p.mainMod, p.terminal, p.fileManager, p.menu
+local mainMod, terminal, fileManager, menu, browser = p.mainMod, p.terminal, p.fileManager, p.menu, p.browser
 
 hl.bind(mainMod .. " + Q", hl.dsp.exec_cmd(terminal))
 local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
@@ -11,6 +11,52 @@ hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit"))    -- dwindle only
+
+-- Apps
+hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
+
+-- Windows: fullscreen, maximize, move, resize, cycle, tabs
+hl.bind(mainMod .. " + F",         hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" }))  -- real fullscreen
+hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.fullscreen({ mode = "maximized",  action = "toggle" }))  -- fill the screen, keep the bar and gaps
+hl.bind(mainMod .. " + CTRL + F",  hl.dsp.window.fullscreen_state({ internal = 0, client = 2, action = "toggle" })) -- app thinks it is fullscreen, the window is not
+hl.bind(mainMod .. " + SPACE",     hl.dsp.window.swap({ next = true }))                                    -- swap with the next window
+hl.bind(mainMod .. " + DELETE",    hl.dsp.exec_cmd("hyprctl kill"))                                        -- then click a frozen window to kill it
+hl.bind("ALT + Tab",               function()                                                              -- cycle windows
+    hl.dispatch(hl.dsp.window.cycle_next())
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
+hl.bind("ALT + SHIFT + Tab",       function()
+    hl.dispatch(hl.dsp.window.cycle_next({ next = false }))
+    hl.dispatch(hl.dsp.window.alter_zorder({ mode = "top" }))
+end)
+
+-- Move a window with Super + Ctrl + arrows; resize with Super + Alt + arrows
+hl.bind(mainMod .. " + CTRL + left",  hl.dsp.window.move({ direction = "left" }))
+hl.bind(mainMod .. " + CTRL + right", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mainMod .. " + CTRL + up",    hl.dsp.window.move({ direction = "up" }))
+hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.move({ direction = "down" }))
+hl.bind(mainMod .. " + ALT + left",   hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + ALT + right",  hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeating = true })
+hl.bind(mainMod .. " + ALT + up",     hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeating = true })
+hl.bind(mainMod .. " + ALT + down",   hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeating = true })
+
+-- Tabbed groups: Super + G makes the window a group; Super + Tab cycles its tabs
+hl.bind(mainMod .. " + G",   hl.dsp.group.toggle())
+hl.bind(mainMod .. " + TAB", hl.dsp.group.next())
+
+-- Minimize: Super + N hides the window on a hidden workspace, Super + Shift + N shows it again
+hl.bind(mainMod .. " + N",         hl.dsp.window.move({ workspace = "special:minimize", follow = false }))
+hl.bind(mainMod .. " + SHIFT + N", hl.dsp.workspace.toggle_special("minimize"))
+
+-- Reload the Hyprland config
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("hyprctl reload"))
+
+-- Copilot key (laptops that have one). The key sends Super + Shift + code 201, so:
+--   tap the key             -> play / pause
+--   hold it, press left     -> previous track;  hold it, press right -> next track
+hl.bind(mainMod .. " + SHIFT + code:201", hl.dsp.exec_cmd("playerctl play-pause"), { release = true })
+hl.bind(mainMod .. " + SHIFT + right",    hl.dsp.exec_cmd("playerctl next"))
+hl.bind(mainMod .. " + SHIFT + left",     hl.dsp.exec_cmd("playerctl previous"))
 
 -- Whiteout: switch between white and black mode
 hl.bind(mainMod .. " + SHIFT + T", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-theme toggle"))

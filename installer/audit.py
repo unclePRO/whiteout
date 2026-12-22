@@ -32,6 +32,7 @@ BASE = {
 OPTIONAL_PROBES = {
     "hyprshutdown": "Super+M uses it if present, else exits Hyprland directly",
     "kdialog": "the wallpaper picker uses it when zenity is missing",
+    "brave-browser": "Super+B opens it; it is not in the Fedora repos, so set `browser` in programs.lua to the one you use",
 }
 # Scripts that only look for commands (they check for them, they do not depend on them).
 SKIP_SCRIPTS = {"whiteout-doctor"}

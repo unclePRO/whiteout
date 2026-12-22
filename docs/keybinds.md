@@ -18,6 +18,7 @@
 | `Super` + `Q` | Open the terminal (kitty) |
 | `Super` + `R` | Open the launcher (fuzzel) |
 | `Super` + `E` | Open the file manager (dolphin) |
+| `Super` + `B` | Open the browser (set it in `programs.lua`) |
 | `Super` + `Shift` + `V` | Clipboard history |
 
 ## Windows
@@ -26,6 +27,18 @@
 | --- | --- |
 | `Super` + `C` | Close the window |
 | `Super` + `V` | Float or tile the window |
+| `Super` + `F` | Fullscreen |
+| `Super` + `Shift` + `F` | Maximize: fill the screen but keep the bar and gaps |
+| `Super` + `Ctrl` + `F` | Fake fullscreen: the app thinks it is fullscreen, the window is not |
+| `Super` + `Space` | Swap with the next window |
+| `Alt` + `Tab`, `Alt` + `Shift` + `Tab` | Cycle through windows |
+| `Super` + `Ctrl` + arrow keys | Move the window |
+| `Super` + `Alt` + arrow keys | Resize the window (hold to keep going) |
+| `Super` + `G` | Turn the window into a tabbed group |
+| `Super` + `Tab` | Next tab in the group |
+| `Super` + `N` | Minimize: hide the window |
+| `Super` + `Shift` + `N` | Bring minimized windows back |
+| `Super` + `Delete` | Kill a frozen window: press it, then click the window |
 | `Super` + `P` | Pseudo-tile (dwindle layout) |
 | `Super` + `J` | Switch the split direction (dwindle layout) |
 | `Super` + arrow keys | Move focus left, right, up, down |
@@ -50,6 +63,7 @@
 | `Super` + `Shift` + `T` | Switch between white and black mode |
 | `Super` + `W` | Choose a wallpaper |
 | `Super` + `L` | Lock the screen |
+| `Super` + `Shift` + `R` | Reload the Hyprland config |
 | `Super` + `M` | Exit Hyprland |
 
 ## Screenshots
@@ -69,6 +83,18 @@
 | Mute, mic mute | Toggle output or microphone |
 | Brightness up, down | Change screen brightness by 5% |
 | Play, pause, next, previous | Control the media player (playerctl) |
+
+## Copilot key
+
+On laptops with a Copilot key, it works as a media key:
+
+| Keys | Action |
+| --- | --- |
+| Tap Copilot | Play or pause |
+| Hold Copilot, press `←` | Previous track |
+| Hold Copilot, press `→` | Next track |
+
+The key sends `Super` + `Shift` + a key code (201), so `Super` + `Shift` + `←` and `→` do the same on any keyboard.
 
 ## Change a shortcut
 
