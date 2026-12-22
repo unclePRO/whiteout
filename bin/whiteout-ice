@@ -37,7 +37,7 @@ from stat import S_ISDIR
 
 MODES = ("white", "black")
 SIZE = (1700, 1500)       # the picture is stretched to the terminal window, so it is nearly square
-LOOK = 3                  # raise this when the drawing code changes, so pictures drawn the old way are thrown away
+LOOK = 4                  # raise this when the drawing code changes, so pictures drawn the old way are thrown away
 POOL_TARGET = 3           # pictures kept ready for the next terminals (each one has a white and a black version)
 
 # What the ice looks like when the palette says nothing. Colors are #RRGGBB.
@@ -119,9 +119,9 @@ class Cracks:
         self.W, self.H, self.rnd = width, height, rnd
         self.m = min(width, height)
         self.u = self.m / 1500.0
-        self.by_level = [[], [], [], []]
+        self.raw = []       # (points, level, hit): main cracks in the order they opened, before settle()
+        self.by_level = [[], [], [], []]    # (points, widths): widths go from 0 (closed) to 1 (wide open)
         self.cells = []     # (corner points, -1..1): a little lighter or darker plate of ice
-        self.sparks = []    # (x, y, size): a tiny glint where cracks cross
         self.grid = {}      # every crack segment by place, so a new fine crack can stop where it meets an old one
 
     def edge_dist(self, x: float, y: float) -> float:
@@ -131,33 +131,34 @@ class Cracks:
         """One crack: it walks, bends a little, sometimes breaks off at an angle, sometimes forks. Returns its points."""
         rnd, u = self.rnd, self.u
         pts = [(x, y)]
+        self.raw.append((pts, level, None))
         walked = 0.0
         while walked < length:
             angle += rnd.gauss(0, WOBBLE[level])
             if rnd.random() < KINK[level]:
-                angle += rnd.choice((-1, 1)) * rnd.uniform(0.25, 0.75)
+                angle += rnd.choice((-1, 1)) * rnd.uniform(0.15, 0.45)
             step = STEP[level] * u * rnd.uniform(0.6, 1.4)
             x += math.cos(angle) * step
             y += math.sin(angle) * step
             walked += step
             pts.append((x, y))
             if level < 3 and rnd.random() < FORK[level]:
-                self.grow(x, y, angle + rnd.choice((-1, 1)) * rnd.uniform(0.35, 1.05),
-                          (length - walked) * rnd.uniform(0.3, 0.7) + 40 * u, level + 1)
+                # a running crack splits forward, into a narrow Y
+                self.grow(x, y, angle + rnd.choice((-1, 1)) * rnd.uniform(0.35, 0.62),
+                          (length - walked) * rnd.uniform(0.3, 0.7) + 25 * u, level + 1)
             if x < -60 or y < -60 or x > self.W + 60 or y > self.H + 60:
                 break
             if self.edge_dist(x, y) > 0.30 * self.m and rnd.random() < 0.4:
                 break  # the middle of the glass stays clear
-        self.by_level[level].append(pts)
         return pts
 
     CELL = 64
 
-    def register(self, pts: list) -> None:
-        for p, q in zip(pts, pts[1:]):
+    def register(self, pts: list, widths: list) -> None:
+        for p, q, w in zip(pts, pts[1:], widths):
             for ix in range(int(min(p[0], q[0]) // self.CELL), int(max(p[0], q[0]) // self.CELL) + 1):
                 for iy in range(int(min(p[1], q[1]) // self.CELL), int(max(p[1], q[1]) // self.CELL) + 1):
-                    self.grid.setdefault((ix, iy), []).append((p, q))
+                    self.grid.setdefault((ix, iy), []).append((p, q, w))
 
     def meets(self, p: tuple, q: tuple):
         """Where the segment p-q first crosses a crack that is already there, or None."""
@@ -170,7 +171,7 @@ class Cracks:
                     if id(seg) in seen:
                         continue
                     seen.add(id(seg))
-                    (ax, ay), (bx, by) = seg
+                    (ax, ay), (bx, by), _ = seg
                     sx, sy = bx - ax, by - ay
                     den = rx * sy - ry * sx
                     if abs(den) < 1e-9:
@@ -181,48 +182,130 @@ class Cracks:
                         best = t
         return None if best >= 2.0 else (p[0] + rx * best, p[1] + ry * best)
 
+    def nearest(self, p: tuple, reach: float):
+        """The closest point on a crack that is already there and how wide it is drawn there, within `reach`, or None."""
+        best, found = reach * reach, None
+        for ix in range(int((p[0] - reach) // self.CELL), int((p[0] + reach) // self.CELL) + 1):
+            for iy in range(int((p[1] - reach) // self.CELL), int((p[1] + reach) // self.CELL) + 1):
+                for (ax, ay), (bx, by), w in self.grid.get((ix, iy), ()):
+                    sx, sy = bx - ax, by - ay
+                    t = min(max(((p[0] - ax) * sx + (p[1] - ay) * sy) / ((sx * sx + sy * sy) or 1.0), 0.0), 1.0)
+                    x, y = ax + sx * t, ay + sy * t
+                    d = (p[0] - x) ** 2 + (p[1] - y) ** 2
+                    if d < best:
+                        best, found = d, (x, y, w)
+        return found
+
+    @staticmethod
+    def soften(pts: list) -> list:
+        """Round the corners of a path a little. The two ends stay where they are."""
+        out = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            out.append((a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25))
+            out.append((a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75))
+        out.append(pts[-1])
+        return out
+
+    def add(self, pts: list, level: int, start: float, end: float, hit=None) -> None:
+        """Keep a crack, with its width at every point.
+
+        A crack is widest where it opened first and closes towards its tip, where it ends in nothing. Where it runs into
+        another crack it does not close, but it is never wider than the crack it meets. `start` and `end` say how wide
+        (in drawn pixels) the crack may be at its two ends: 0 is a tip in unbroken ice."""
+        fine = [pts[0]]
+        for a, b in zip(pts, pts[1:]):      # short steps, so the width changes smoothly
+            n = max(1, int(math.hypot(b[0] - a[0], b[1] - a[1]) / (9 * self.u)))
+            fine.extend((a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n) for i in range(1, n + 1))
+        along = [0.0]
+        for a, b in zip(fine, fine[1:]):
+            along.append(along[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        total = along[-1] or 1.0
+        widths = []
+        for (x, y), d in zip(fine, along):
+            w = 1.0
+            if hit:     # further from the hit the ice opened less
+                w = 0.30 + 0.70 * math.sqrt(max(0.0, 1 - math.hypot(x - hit[0], y - hit[1]) / hit[2]))
+            own = LEVEL_WIDTH[level]
+            for limit, away in ((start, d), (end, total - d)):
+                if limit < own:
+                    w = min(w, limit / own + (away / total) ** 0.8)
+            widths.append(w)
+        self.by_level[level].append((fine, widths))
+        self.register(fine, [w * LEVEL_WIDTH[level] for w in widths])
+
+    def settle(self) -> None:
+        """Go through the main cracks in the order they opened: join each end to the older crack it reaches, let the
+        other ends run out in a tip, and drop pieces that hang on to nothing (a crack always starts somewhere)."""
+        rnd, u = self.rnd, self.u
+        for pts, level, hit in self.raw:
+            if len(pts) < 2:
+                continue
+            pts = self.soften(pts)
+            room = []       # how wide each end may be
+            for end in (0, -1):
+                x, y = pts[end]
+                if self.edge_dist(x, y) < 3 * u or (hit and math.hypot(x - hit[0], y - hit[1]) < 6 * u):
+                    room.append(99.0)
+                    continue
+                spot = self.nearest((x, y), 13 * u)
+                if spot:
+                    pts[end] = spot[:2]
+                room.append(spot[2] if spot else 0.0)
+            if room == [0.0, 0.0]:
+                continue
+            self.add(pts, level, room[0], room[1], hit)
+            if 0.0 in room and level < 3 and rnd.random() < 0.35:      # some tips split into two hairlines
+                if room[0] == 0.0:
+                    pts = pts[::-1]
+                i = max(1, int(len(pts) * rnd.uniform(0.55, 0.8)))
+                heading = math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0])
+                self.grow_fine(*pts[i], heading + rnd.choice((-1, 1)) * rnd.uniform(0.35, 0.6), rnd.uniform(25, 70) * u, 3)
+
     def grow_fine(self, x: float, y: float, angle: float, length: float, level: int) -> None:
         """A fine crack that grows from an older one and stops where it meets another: this is what makes the
         cracks join up into small plates instead of hanging loose."""
         rnd, u = self.rnd, self.u
         pts = [(x, y)]
         walked = 0.0
+        joined = False
         while walked < length:
             angle += rnd.gauss(0, WOBBLE[level])
             if rnd.random() < KINK[level]:
-                angle += rnd.choice((-1, 1)) * rnd.uniform(0.25, 0.7)
+                angle += rnd.choice((-1, 1)) * rnd.uniform(0.15, 0.4)
             step = STEP[level] * u * rnd.uniform(0.6, 1.4)
             nxt = (pts[-1][0] + math.cos(angle) * step, pts[-1][1] + math.sin(angle) * step)
             cross = self.meets(pts[-1], nxt)
             if cross:
                 pts.append(cross)
+                joined = True
                 break
             pts.append(nxt)
             walked += step
             if nxt[0] < -40 or nxt[1] < -40 or nxt[0] > self.W + 40 or nxt[1] > self.H + 40:
                 break
         if len(pts) >= 2 and math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1]) > 7 * u:
-            self.by_level[level].append(pts)
-            self.register(pts)
+            older = self.nearest(pts[0], 2 * u)
+            met = self.nearest(pts[-1], 2 * u) if joined else None
+            self.add(self.soften(pts), level, older[2] if older else 0.0, met[2] if met else 0.0)
 
     def craze(self, count: int) -> None:
         """Fine cracks that branch off the main ones, mostly at right angles, thickest near the border."""
         rnd, u = self.rnd, self.u
-        parents = [pts for level in (0, 1, 2) for pts in self.by_level[level] if len(pts) >= 2]
+        parents = [(pts, widths) for level in (0, 1, 2) for pts, widths in self.by_level[level]]
         if not parents:
             return
-        for pts in parents:
-            self.register(pts)
         for _ in range(count):
-            pts = rnd.choice(parents)
+            pts, widths = rnd.choice(parents)
             i = rnd.randrange(len(pts) - 1)
+            if widths[i] < 0.35:
+                continue        # nothing breaks off a closing tip
             t = rnd.random()
             x, y = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
             if rnd.random() > 1 - smooth(0.05 * self.m, 0.34 * self.m, self.edge_dist(x, y)):
                 continue
             along = math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0])
-            turn = rnd.uniform(1.0, 1.95) if rnd.random() < 0.7 else rnd.uniform(0.4, 0.9)
-            self.grow_fine(x, y, along + rnd.choice((-1, 1)) * turn, rnd.uniform(30, 120) * u, 2 if rnd.random() < 0.5 else 3)
+            turn = math.pi / 2 + rnd.gauss(0, 0.16)    # a later crack leaves an older one at a right angle
+            self.grow_fine(x, y, along + rnd.choice((-1, 1)) * turn, rnd.uniform(18, 75) * u, 2 if rnd.random() < 0.3 else 3)
 
     @staticmethod
     def point_at(pts: list, dist: float):
@@ -269,10 +352,11 @@ class Cracks:
         length = math.hypot(b[0] - a[0], b[1] - a[1])
         parts = max(1, int(length / (44 * u)))
         nx, ny = (b[1] - a[1]) / (length or 1.0), -(b[0] - a[0]) / (length or 1.0)
+        bow = rnd.gauss(0, 0.028) * length     # real cracks curve gently instead of zigzagging
         pts = [a]
         for i in range(1, parts):
             t = (i + rnd.uniform(-0.3, 0.3)) / parts
-            off = rnd.gauss(0, 2.4 * u) + (rnd.choice((-1, 1)) * rnd.uniform(4, 9) * u if rnd.random() < 0.18 else 0)
+            off = bow * math.sin(math.pi * t) + rnd.gauss(0, 1.7 * u)
             pts.append((a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off))
         pts.append(b)
         return pts
@@ -281,7 +365,7 @@ class Cracks:
         """A hit. The glass around (cx, cy) breaks into plates: tiny ones next to the hit, big ones further away.
         It is cut again and again by straight cracks, some running out from the hit and some across them."""
         rnd, u = self.rnd, self.u
-        reach = (130 + 560 * power) * u
+        reach = (80 + 390 * power) * u
         root = [(cx + reach * math.cos(2 * math.pi * k / 30), cy + reach * math.sin(2 * math.pi * k / 30)) for k in range(30)]
         for nx, ny, c in ((-1, 0, 0), (1, 0, self.W), (0, -1, 0), (0, 1, self.H)):   # keep what is on the glass
             root = self.clip(root, nx, ny, c)
@@ -297,7 +381,8 @@ class Cracks:
             dist = math.hypot(gx - cx, gy - cy)
             size = (15 + 0.31 * dist) * u
             if area < size * size * 1.8 or depth > 11:
-                self.cells.append((poly, rnd.uniform(-1, 1) * rnd.random() ** 1.3))
+                # plates fade out where the ice is still whole, so none is left without cracks around it
+                self.cells.append((poly, rnd.uniform(-1, 1) * rnd.random() ** 1.3 * (1 - smooth(0.25, 0.62, dist / reach))))
                 continue
             if spokes > 0 and depth < 3:
                 spokes -= 1
@@ -325,15 +410,12 @@ class Cracks:
                         if rnd.random() < 0.5:
                             a, b = b, a
                         b = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-                    self.by_level[level].append(self.crack_path(a, b))
-                    if rnd.random() < 0.05 and depth < 7:
-                        self.sparks.append((a[0], a[1], rnd.uniform(5, 13) * u))
+                    self.raw.append((self.crack_path(a, b), level, (cx, cy, reach * 1.02)))
             stack.append((a_side, depth + 1))
             stack.append((b_side, depth + 1))
-        # one or two long cracks that run far across the glass
-        if power > 0.5:
-            for _ in range(rnd.choice((1, 1, 2))):
-                self.grow(cx, cy, inward + rnd.uniform(-spread, spread), rnd.uniform(0.5, 0.95) * self.m * 0.8, 0)
+        # now and then one longer crack that runs out into the glass
+        if power > 0.6 and rnd.random() < 0.55:
+            self.grow(cx, cy, inward + rnd.uniform(-spread, spread), rnd.uniform(0.30, 0.52) * self.m, 0)
 
 
 def pick_hits(rnd: random.Random, width: int, height: int) -> list:
@@ -350,7 +432,7 @@ def pick_hits(rnd: random.Random, width: int, height: int) -> list:
             power = rnd.uniform(0.25, 0.42)
         hits.append((cx * width + (rnd.uniform(0.004, 0.03) * width) * (1 if cx == 0 else -1),
                      cy * height + (rnd.uniform(0.004, 0.03) * height) * (1 if cy == 0 else -1), power))
-    for _ in range(rnd.choice((2, 2, 3))):
+    for _ in range(rnd.choice((1, 2, 2))):
         side = rnd.randrange(4)
         # the text starts at the top left, so the top side is hit only on its right half and the left side on its lower half
         t = rnd.uniform(0.5, 0.85) if side in (0, 3) else rnd.uniform(0.18, 0.82)
@@ -372,7 +454,8 @@ def build_cracks(width: int, height: int, seed: int) -> Cracks:
         else:
             normal = (math.pi / 2 if y < height * 0.02 else -math.pi / 2) if near_y or not near_x else (0.0 if x < width * 0.02 else math.pi)
             g.shatter(x, y, power, normal, math.pi / 2 - 0.12)         # a side: a half-circle of cracks
-    g.craze(int(1150 * (len(hits) / 6.0) ** 0.8))
+    g.settle()
+    g.craze(int(700 * (len(hits) / 6.0) ** 0.8))
     return g
 
 
@@ -504,22 +587,25 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
         return flat
 
     def stroke(canvas_size, scale, widths, values, offset=(0.0, 0.0)):
+        """All cracks as ribbons that follow their own width. Thinner than a pixel = fainter, down to nothing."""
         img = Image.new("L", canvas_size, 0)
         d = ImageDraw.Draw(img)
         for level in (3, 2, 1, 0):
             if widths[level] <= 0:
                 continue
-            for pts in g.by_level[level]:
-                if len(pts) < 2:
-                    continue
+            for pts, wide in g.by_level[level]:
                 xy = [((x + offset[0]) * scale, (y + offset[1]) * scale) for x, y in pts]
-                if len(xy) >= 5:   # the tip of a crack is thinner and fainter than the rest
-                    cut1, cut2 = int(len(xy) * 0.6), int(len(xy) * 0.85)
-                    d.line(xy[: cut1 + 1], fill=values[level], width=widths[level], joint="curve")
-                    d.line(xy[cut1: cut2 + 1], fill=int(values[level] * 0.85), width=max(1, widths[level] - 1), joint="curve")
-                    d.line(xy[cut2:], fill=int(values[level] * 0.6), width=max(1, widths[level] - 2), joint="curve")
-                else:
-                    d.line(xy, fill=values[level], width=widths[level], joint="curve")
+                for i in range(len(xy) - 1):
+                    (x0, y0), (x1, y1) = xy[i], xy[i + 1]
+                    w0, w1 = wide[i] * widths[level], wide[i + 1] * widths[level]
+                    w = (w0 + w1) / 2
+                    if w <= 1.3:
+                        d.line((x0, y0, x1, y1), fill=int(values[level] * min(1.0, w)), width=1)
+                        continue
+                    n = math.hypot(x1 - x0, y1 - y0) or 1.0
+                    nx, ny = (y0 - y1) / n / 2, (x1 - x0) / n / 2
+                    d.polygon(((x0 + nx * w0, y0 + ny * w0), (x1 + nx * w1, y1 + ny * w1),
+                               (x1 - nx * w1, y1 - ny * w1), (x0 - nx * w0, y0 - ny * w0)), fill=values[level])
         return img
 
     # how far each point is from the border, smooth and small: it keeps the middle of the glass clear
@@ -550,15 +636,6 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
     plates_light = ImageChops.multiply(plates_light.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
     plates_dark = ImageChops.multiply(plates_dark.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
 
-    # tiny four-point glints where cracks cross
-    sparks = Image.new("L", (W * S, H * S), 0)
-    ds = ImageDraw.Draw(sparks)
-    for x, y, r in g.sparks:
-        ds.line([((x - r) * S, y * S), ((x + r) * S, y * S)], fill=255, width=2)
-        ds.line([(x * S, (y - r) * S), (x * S, (y + r) * S)], fill=255, width=2)
-        ds.ellipse([(x - 1.6) * S, (y - 1.6) * S, (x + 1.6) * S, (y + 1.6) * S], fill=255)
-    sparks = ImageChops.multiply(sparks.resize((W, H), Image.BOX), near)
-
     # --- put them together, back to front: the pane of glass, then the ice in it
     s = strength
     out = paint_light(size, seed, style)
@@ -568,7 +645,6 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
         layer(style["glow"], glow, 0.20 * s),
         layer(style["shade"], shade, 0.30 * s),
         layer(style["crack"], core, 0.66 * s),
-        layer(style["crack"], sparks, 0.60 * s),
     ):
         out = Image.alpha_composite(out, flat)
     return out
