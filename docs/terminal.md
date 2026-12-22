@@ -1,0 +1,99 @@
+<a id="top"></a>
+<img alt="" src="images/strip-light.svg#gh-light-mode-only" width="100%">
+<img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
+
+<p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+
+# Terminal
+
+*Glass, cracked ice, readable colors, and a prompt that tells you what matters.*
+
+Whiteout's terminal is **kitty**. `Super` + `Q` opens it with `whiteout-terminal`, which gives every window its own look.
+
+## Glass and ice
+
+The window is see-through glass: Hyprland blurs whatever is behind it. On top of the glass, kitty draws a picture of cracked ice that is **clear in the middle** (so text stays easy to read) and icy at the corners and sides, with a thin bright rim on the top-left edge, a soft glow just inside the edge, and faint diagonal reflections, like light catching a pane of glass.
+
+- **Every window gets its own cracks.** The pictures are drawn on your computer by `whiteout-ice`, so no two windows look the same.
+- **The picture follows the mode.** White mode has white and blue frost. Black mode has dim, cool teal cracks that stay out of the way of the green text.
+- **Opening a terminal never waits.** A few pictures are drawn ahead of time in the background, at the lowest priority. Drawing one takes about a second of one processor core. It happens right after you open a terminal, then nothing runs until the next one.
+- **Battery saver turns the ice off.** In the saver power mode (the leaf button in the bar's battery menu) windows get kitty's plain blur and nothing else is drawn. Switch back to balanced or performance and the cracks return, in windows that are already open too.
+- **No Pillow, no random cracks.** The random pictures need `python3-pillow` (the installer adds it). Without it, windows use the two stored pictures in `assets/glass/`.
+
+```bash
+whiteout-ice status        # mode, power profile, whether the ice is on, how many pictures are ready
+whiteout-ice render --mode black --out ice.png    # draw one picture to look at (the same --seed gives the same cracks)
+```
+
+### Make it quieter or stronger
+
+The ice has its own block in each palette (`glass.ice` in `themes/white.json` and `themes/black.json`):
+
+| Key | Range | What it changes |
+| --- | --- | --- |
+| `strength` | 0.2 to 1.5 | How strong the cracks are. Lower is quieter |
+| `plates` | 0 to 4 | How visible the lighter and darker pieces of ice are |
+| `sheen` | 0 to 2 | The glass shine: the bright rim, the inner glow, the reflections. `0` turns them off |
+| `crack`, `glow`, `shade`, `frost`, `tint`, `spec` | `#rrggbb` | The colors of the cracks, their glow, shadow, frost, the tint of the pieces, and the shine |
+
+After a change, run `whiteout-theme render`. New windows pick it up; the pictures already drawn are replaced in the background.
+
+To turn the ice off for good, put this in your own `~/.config/kitty/kitty.conf`, below the Whiteout lines:
+
+```
+background_image none
+```
+
+How see-through the window is: `glass.terminalOpacity` in the palettes (0.55 white, 0.62 black). `Ctrl` + `Shift` + `A` then `M` or `L` makes the current window more opaque or more glassy; `1` resets.
+
+## Colors
+
+The 16 terminal colors in both palettes (`terminal.color0` to `color15`) are chosen so that every color reads clearly on its own mode's glass: dark and saturated in white mode, bright in black mode. Directory names, errors, warnings, `git` output and programs like `cmatrix` all follow them. Highlight marks use the accent color.
+
+## The prompt
+
+In kitty, the prompt has two lines:
+
+```
+╭─  ~/projects/whiteout   main +2 !1 ?3 ⇡1  ✘ 130  ⏱ 12s
+╰─❯
+```
+
+| Part | Meaning |
+| --- | --- |
+| Folder | Where you are. Deep paths are shortened to the last three folders |
+| Branch | The git branch. `+` staged files, `!` changed files, `?` new files, `=` conflicts, `⇡` commits to push, `⇣` commits to pull. Yellow when something is not committed |
+| `✘ 130` | The exit code of the last command, only when it failed. The arrow turns red too |
+| `⏱ 12s` | How long the last command took, only when it was 3 seconds or more |
+| `(venv)` | The active Python virtual environment |
+| `user@host` | Only over ssh (yellow) or as root (red). On your own machine you know who you are |
+
+The colors are the terminal palette's own, so the prompt changes with the mode, even in a terminal that is already open. The prompt is plain bash and needs no extra program.
+
+**How it is installed.** The `terminal` step adds one line to `~/.bashrc`. The line only does anything when the terminal is kitty, so other terminals and login shells keep your prompt. `bash install.sh --uninstall` removes the line again. To skip it, install with `WHITEOUT_NO_PROMPT=1 bash install.sh`.
+
+**Settings.** Set these in `~/.bashrc` above the Whiteout line:
+
+| Setting | Meaning |
+| --- | --- |
+| `WHITEOUT_PROMPT_SLOW=1.5` | Show the time of commands slower than this many seconds (default 3) |
+| `WHITEOUT_PROMPT_PLAIN=1` | No icon glyphs, for a font that cannot draw them |
+
+To go back to your old prompt in one window: `unset PROMPT_COMMAND; PS1='\u@\h:\w\$ '`.
+
+## Font and settings
+
+`config/kitty/whiteout.conf` is installed to `~/.config/kitty/whiteout.conf` and read by kitty. It sets:
+
+- **Font:** JetBrains Mono 12.5, with a little extra line spacing. The prompt's icons come from kitty's built-in symbols, so no other font is needed.
+- **Cursor trail:** a short comet when the cursor jumps (`cursor_trail 0` turns it off).
+- **Shell integration:** kitty knows where each prompt starts. `Ctrl` + `Shift` + `Z` and `X` jump to the previous and next prompt, `Ctrl` + `Shift` + `G` shows the last command's output in a pager, and a notification appears when a command that ran for 30 seconds or more finishes in a window you are not looking at.
+- **Text size:** `Ctrl` + `+`, `Ctrl` + `-` and `Ctrl` + `0`.
+- **Tabs** appear only when you have two or more.
+
+To change a setting, put the same line in your own `kitty.conf` **below** the two `include` lines the installer added. Do not edit `whiteout.conf`: the installer replaces it on every update.
+
+---
+
+<p align="center"><sub>← <a href="bar.md">Bar</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="theming.md">Theming</a> →</sub></p>

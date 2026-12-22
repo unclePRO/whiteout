@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Desktop
 
@@ -56,6 +56,10 @@ notify-send -u critical "Urgent" "Stays until dismissed"
 
 Only one program can show notifications at a time. If another one (mako, dunst, the KDE notification service) is running, the bar's popups will not appear. See [Help](troubleshooting.md#notifications-do-not-appear).
 
+## Launcher
+
+`Super` + `R` opens the app launcher, **fuzzel**, through `whiteout-launcher`: a rounded, slightly see-through list in the colors of the current mode, with the accent on the selected row. Type to search, `Enter` to open, `Esc` or `Super` + `R` again to close. The clipboard picker uses the same look. The style comes from the generated `~/.local/state/whiteout/fuzzel.ini`, so your own `~/.config/fuzzel/fuzzel.ini` is not used by Whiteout and not touched. To change the look, edit `themes/templates/fuzzel.ini.tpl`.
+
 ## Clipboard history
 
 Press `Super` + `Shift` + `V` to see what you copied before, pick one, and it goes back on the clipboard. Text and images are both kept. The history is collected in the background from login.
@@ -84,7 +88,8 @@ The frosted look comes from Hyprland blurring whatever is behind a see-through w
 | --- | --- | --- |
 | The bar | Drawn translucent in white mode, solid in black mode | `shell.barOpacity` in the palettes |
 | Notification popups | Translucent cards | `rules.lua` (layer rule) |
-| kitty | Terminal opacity | `glass.terminalOpacity` in the palettes (0.55 in white mode) |
+| kitty | Terminal opacity, plus a cracked-ice picture (see [Terminal](terminal.md)) | `glass.terminalOpacity` in the palettes (0.55 white, 0.62 black) |
+| Launcher | A translucent fuzzel window | `glass.launcherAlpha` in the palettes |
 | Other apps | A window rule per app | The `glass_apps` list in `config/hypr/modules/rules.lua` |
 
 To make another app glassy, add its class to `glass_apps`. Find the class while the app is open:

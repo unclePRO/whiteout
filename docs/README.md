@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Documentation
 
@@ -18,6 +18,7 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 | Install Whiteout | [Install](installation.md) |
 | See every keyboard shortcut | [Keys](keybinds.md) |
 | Learn what each part of the bar does | [Bar](bar.md) |
+| Change the terminal: cracked ice, font, colors, prompt | [Terminal](terminal.md) |
 | Change colors, or add a new app to the theme | [Theming](theming.md) |
 | Change or add wallpapers | [Wallpapers](wallpapers.md) |
 | Take screenshots | [Screenshots](screenshots.md) |
@@ -30,15 +31,16 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 **Start**
 - [Install](installation.md): requirements, the installer and its options, updating and undoing
 - [Keys](keybinds.md): every shortcut and how to change them
-- [Bar](bar.md): the top bar, its dropdowns, notifications and the processor chip
+- [Bar](bar.md): the top bar, its dropdowns, calendar, notifications, volume popup and the processor chip
 
 **Customize**
+- [Terminal](terminal.md): glass and cracked ice, colors, font, the prompt
 - [Theming](theming.md): how the two modes work, palettes, adding your own app or color
 - [Wallpapers](wallpapers.md): the wallpaper folder, the picker, per-mode wallpapers
 
 **Everyday use**
-- [Screenshots](screenshots.md): four ways to capture, where files go
-- [Desktop](desktop.md): lock screen, idle, notifications, clipboard history, glass, monitors, cursor, look and feel
+- [Screenshots](screenshots.md): four ways to capture, the freeze, where files go
+- [Desktop](desktop.md): lock screen, idle, notifications, launcher, clipboard history, glass, monitors, cursor, look and feel
 
 **Help**
 - [Help](troubleshooting.md): problems we have hit and how to fix them, and `whiteout-doctor`

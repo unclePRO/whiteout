@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Theming
 
@@ -33,7 +33,7 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 ## What a switch does
 
 1. Writes the generated config files (table below).
-2. Reloads the terminal (kitty), Hyprland and the bar (the bar watches its color file and recolors itself).
+2. Reloads the terminal (kitty) and gives every open terminal the ice picture of the new mode, reloads Hyprland and the bar (the bar watches its color file and recolors itself).
 3. Applies the wallpaper saved for the new mode.
 4. Tells GTK apps whether to use light or dark (`prefer-light` or `prefer-dark`).
 
@@ -45,6 +45,7 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 | `whiteout-colors.lua.tpl` | `~/.config/hypr/whiteout-colors.lua` |
 | `hyprlock-config.tpl` | `~/.config/hypr/hyprlock.conf` |
 | `quickshell-colors.json.tpl` | `~/.local/state/whiteout/quickshell-colors.json` (the bar reads this) |
+| `fuzzel.ini.tpl` | `~/.local/state/whiteout/fuzzel.ini` (the launcher reads this) |
 
 The destinations are listed in `themes/targets.json`. A template that is not listed there is written to `~/.local/state/whiteout/`.
 
@@ -73,10 +74,10 @@ Each palette also has these blocks. Open `themes/white.json` to see the full fil
 
 | Block | Holds |
 | --- | --- |
-| `terminal` | The 16 terminal colors (`color0` to `color15`) |
+| `terminal` | The 16 terminal colors (`color0` to `color15`), fitted for contrast on each mode's glass |
 | `meta` | Name, light or dark, the GTK color scheme |
 | `shell` | The bar: `barOpacity`, `shadowColor`, `shadowOpacity`, `edgeColor`, `edgeOpacity` |
-| `glass` | `terminalOpacity`, how see-through kitty is |
+| `glass` | `terminalOpacity` (how see-through kitty is), `launcherAlpha` (the launcher), and the `ice` block with the cracks' colors, `strength`, `plates` and `sheen` (see [Terminal](terminal.md#make-it-quieter-or-stronger)) |
 
 To make the bar more or less see-through, change `barOpacity` in `shell`. White mode uses about 0.72 so the blur shows; black mode is 1.0, which is solid.
 
@@ -123,4 +124,4 @@ Along with the config files, a switch writes `~/.local/state/whiteout/quickshell
 
 ---
 
-<p align="center"><sub>← <a href="bar.md">Bar</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="wallpapers.md">Wallpapers</a> →</sub></p>
+<p align="center"><sub>← <a href="terminal.md">Terminal</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="wallpapers.md">Wallpapers</a> →</sub></p>

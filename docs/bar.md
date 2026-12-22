@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Bar
 
@@ -27,7 +27,12 @@ The bar lives in `config/quickshell/whiteout/`. Its settings are described at th
 
 ## Center
 
-A two-line clock: the time in 24-hour format, and the day and date below it.
+A two-line clock: the time in 24-hour format, and the day and date below it. Click it for the calendar.
+
+- Pick a day, move between months with the arrows, press **Today** to come back. A dot under a day means it has events.
+- To add an event, type a title, optionally a time (`18:30`), and press `Enter` or the **+** button. Leave the time empty for an all-day event.
+- Hover an event and press the bin to delete it.
+- An event with a time sends a notification when it is due. Events are saved in `~/.local/state/whiteout/events.json`.
 
 ## Right
 
@@ -38,9 +43,9 @@ Click any icon to open its dropdown. Click away to close it.
 | Chevron (tray) | Background apps such as Steam, OBS or Discord. Left-click an icon to open the app, right-click for its menu | A dot appears when an app wants your attention |
 | Processor chip | Hover for CPU load, memory and temperature | The chip turns yellow, then red, as things heat up (see below) |
 | Network | Wi-Fi switch, wired connections, and the 8 strongest networks. Click a network to connect; secured ones ask for the password in the menu | Shows a wired, Wi-Fi or offline icon |
-| Bluetooth | On/off switch and your devices, connected ones first, with battery level when the device reports it. Click a device to connect, disconnect or pair | Scans only while the menu is open. Hidden when there is no adapter |
+| Bluetooth | On/off switch and your paired devices, connected ones first, with their battery. Click a device to connect or disconnect; hover it for a bin that forgets it. **Add device** looks for nearby devices and pairs the one you click | Scans only while the Add device view is open. Hidden when there is no adapter |
 | Sound | Output and microphone sliders, and the media player's previous, play/pause and next | Mouse wheel changes volume by 5%. Right-click mutes |
-| Battery | Percent, state, time left, health, power modes and a brightness slider | Hidden on a desktop PC. Turns red at 15% or less |
+| Battery | Percent, state, time left, health, a brightness slider and three power-mode buttons, each just an icon: leaf (saver), scale (balanced), gauge (performance). Saver also turns off the terminal's [ice](terminal.md#glass-and-ice) | Hidden on a desktop PC. Turns red at 15% or less |
 | Sun / moon | Switches between white and black mode | Same as `Super` + `Shift` + `T` |
 | Bell | Notification history, do-not-disturb and Clear all | Right-click toggles do-not-disturb. A badge counts unread notifications |
 
@@ -70,6 +75,16 @@ notify-send "Hello" "A test notification"
 notify-send -u critical "Urgent" "Stays until dismissed"
 ```
 
+## Volume and brightness popup
+
+Pressing a volume, microphone or brightness key shows a small popup with a bar, an icon and the new value, centered near the bottom of the screen, and it fades after about a second and a half. It is drawn by the bar, so it also appears above fullscreen windows. The keys call `whiteout-osd`, which changes the value and tells the bar what to show:
+
+```bash
+whiteout-osd volume up        # up, down or mute (5% a step)
+whiteout-osd mic mute
+whiteout-osd brightness down  # up or down (5% a step)
+```
+
 ## Brightness
 
 The brightness slider is in the battery dropdown and uses `brightnessctl`. It is hidden on a computer without a backlight.
@@ -95,4 +110,4 @@ If a part of the bar is missing or blank, see [Help](troubleshooting.md#the-bar-
 
 ---
 
-<p align="center"><sub>← <a href="keybinds.md">Keys</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="theming.md">Theming</a> →</sub></p>
+<p align="center"><sub>← <a href="keybinds.md">Keys</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="terminal.md">Terminal</a> →</sub></p>

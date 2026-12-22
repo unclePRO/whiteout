@@ -30,10 +30,12 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 
 ## What you get
 
-- A thin top bar: apps menu, workspaces, clock, tray, CPU, Wi-Fi, Bluetooth, sound, battery, brightness and a notification center
-- Frosted glass on the bar, the terminal and the notifications
+- A thin top bar: apps menu, workspaces, clock with a calendar and events, tray, CPU, Wi-Fi, Bluetooth (with pairing), sound, battery, brightness and a notification center
+- Frosted glass on the bar, the terminal, the launcher and the notifications
+- A glass terminal with its own random cracked ice in every window, readable colors and a prompt that shows git, errors and slow commands
+- A themed launcher and a popup for volume and brightness keys
 - A wallpaper picker, with a separate wallpaper for each mode
-- Screenshots with drawing, clipboard history, lock screen
+- Screenshots that freeze the screen first, with drawing, clipboard history, lock screen
 - An installer that backs up your files and can undo itself
 
 ## Install
@@ -56,10 +58,11 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Install](docs/installation.md) | Requirements, installer options, update, undo |
 | [Keys](docs/keybinds.md) | Every shortcut |
 | [Bar](docs/bar.md) | What each part of the bar does |
+| [Terminal](docs/terminal.md) | Cracked ice, colors, font, the prompt |
 | [Theming](docs/theming.md) | Palettes, modes, adding an app |
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
-| [Screenshots](docs/screenshots.md) | Four ways to capture |
-| [Desktop](docs/desktop.md) | Lock, idle, notifications, clipboard, monitors, glass |
+| [Screenshots](docs/screenshots.md) | Four ways to capture, with a freeze |
+| [Desktop](docs/desktop.md) | Lock, idle, notifications, launcher, clipboard, monitors, glass |
 | [Help](docs/troubleshooting.md) | Problems and fixes |
 | [Contribute](docs/contributing.md) | Layout, testing, roadmap |
 

@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Help
 
@@ -143,6 +143,32 @@ busctl --user status org.freedesktop.Notifications | grep -E "^(PID|Comm)"
 | Nothing | The bar is not running. Start it (see above) |
 
 Then test with `notify-send "Hello" "test"`.
+
+## The terminal has no cracked ice
+
+Run `whiteout-ice status`. It tells you the mode, the power profile and whether the ice is on.
+
+| It says | Do this |
+| --- | --- |
+| `ice is off (battery saver)` | Intended: the saver power mode turns the ice off. Choose balanced in the bar's battery menu |
+| Pillow is missing (also in `whiteout-doctor`) | `sudo dnf install python3-pillow`, then `bash install.sh --only theme` |
+| `ice is on`, but still nothing | `grep -E "include|background_image" ~/.config/kitty/kitty.conf ~/.local/state/whiteout/kitty-colors.conf`. Make sure `kitty.conf` includes both Whiteout files and has no `background_image none` of your own. Open the terminal with `Super` + `Q`; a kitty started another way (a launcher entry, `kitty` in a shell) gets the stored picture instead of its own |
+
+The cracks are too strong or cover your text? Lower `strength` and `sheen` in `glass.ice` (see [Terminal](terminal.md#make-it-quieter-or-stronger)).
+
+## The prompt shows boxes, or is not there
+
+- **Boxes instead of icons:** kitty draws the icons from its built-in symbols. If you changed `font_family` to a font that replaces them, or run another terminal, set `WHITEOUT_PROMPT_PLAIN=1` in `~/.bashrc` above the Whiteout line.
+- **Your old prompt appears:** the prompt loads only in kitty (`TERM=xterm-kitty`) and only in a new window. Check that `~/.bashrc` has the line ending in `# whiteout prompt`; `whiteout-doctor` checks it too. If another tool in `.bashrc` (starship, oh-my-posh) sets `PS1` after it, move the Whiteout line to the end.
+- **Remove it:** delete that line, or `bash install.sh --uninstall`.
+
+## The screen does not freeze for a screenshot
+
+The freeze is drawn by the bar, so the bar must be running (`pgrep quickshell`) and `python3-pillow` installed. Without them the screenshot is still taken, just without freezing. If the screen stays frozen, it lets go by itself after two minutes; or restart the bar: `pkill quickshell; quickshell -c whiteout &`.
+
+## The volume popup does not show
+
+The popup is drawn by the bar. Start the bar if it is not running. Test it by hand: `whiteout-osd volume up`. If the volume changes but no popup appears, restart the bar.
 
 ## The Hyprland mascot flashes during a mode switch
 

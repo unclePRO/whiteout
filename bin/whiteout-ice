@@ -14,9 +14,10 @@ saver power mode there are no pictures at all, only kitty's plain blur. Everythi
 (python3-pillow); without it the terminals use the stored pictures in assets/glass instead.
 
 Colors and strength come from the "ice" part of the palette (themes/white.json, themes/black.json):
-  "glass": { ..., "ice": { "crack", "glow", "shade", "frost", "tint": colors,
+  "glass": { ..., "ice": { "crack", "glow", "shade", "frost", "tint", "spec": colors,
                            "strength": 0.2 .. 1.5   how strong the cracks are (lower = quieter),
-                           "plates": 0 .. 4         how visible the lighter and darker pieces of ice are } }
+                           "plates": 0 .. 4         how visible the lighter and darker pieces of ice are,
+                           "sheen": 0 .. 2          the glass shine: bright rim, inner glow, reflections } }
 """
 import argparse
 import fcntl

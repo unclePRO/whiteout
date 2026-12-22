@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Contribute
 
@@ -17,7 +17,7 @@ whiteout/
 ├── lib/                installer helpers (messages, dnf, files that back up and record changes)
 ├── installer/          vars.sh, steps/ (one file per step), uninstall.sh, audit.py
 ├── packages/           copr.list, fedora.list, optional.list
-├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp
+├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp, -terminal, -ice, -osd, -launcher
 ├── themes/
 │   ├── white.json      palette for white mode
 │   ├── black.json      palette for black mode
@@ -25,9 +25,12 @@ whiteout/
 │   └── templates/      *.tpl files rendered with the palette
 ├── config/
 │   ├── hypr/           hyprland.lua, modules/, hypridle.conf, hyprpaper.conf
+│   ├── kitty/          whiteout.conf (font, cursor, keys; not tied to the mode)
 │   ├── quickshell/whiteout/   the bar and notification popups (QML)
 │   └── systemd/user/   whiteout-session.target
+├── shell/              prompt.bash, the kitty prompt
 ├── assets/fonts/       fonts we ship, with their licenses
+├── assets/glass/       the stored ice pictures (the fallback)
 ├── wallpapers/         default wallpapers
 └── docs/               these pages
 ```
@@ -66,11 +69,12 @@ whiteout-theme check                  # palettes and templates
 whiteout-wallpaper check              # wallpaper folder and tools
 python3 -I installer/audit.py         # every command the repo runs is in packages/*.list
 shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh
+shellcheck -s bash -e SC2154 shell/prompt.bash
 bash install.sh --dry-run             # see what the installer would do
 whiteout-doctor                       # check an existing install
 ```
 
-Then try it by hand: switch both modes twice, pick a wallpaper, lock and unlock, take each kind of screenshot, send a test notification and open every dropdown in the bar. If you changed a Lua file, `hyprctl reload` shows any error as a bar at the top of the screen. If you changed the bar, start it in a terminal with `quickshell -c whiteout` and read the log: any `TypeError` or `ReferenceError` is a bug.
+Then try it by hand: switch both modes twice, pick a wallpaper, lock and unlock, take each kind of screenshot, send a test notification, open every dropdown in the bar, press the volume keys, and open a few terminals in both modes. If you changed a Lua file, `hyprctl reload` shows any error as a bar at the top of the screen. If you changed the bar, start it in a terminal with `quickshell -c whiteout` and read the log: any `TypeError` or `ReferenceError` is a bug.
 
 > [!TIP]
 > Test installer or system changes in a Fedora virtual machine, not on the computer you use every day.
@@ -118,9 +122,11 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 - [x] Installer with dry-run, backups, an install record, `--uninstall`, and `whiteout-doctor`
 - [x] Bar: apps menu, workspaces, clock, tray, processor chip, Wi-Fi, Bluetooth, sound, battery with brightness, theme toggle, notification center
 - [x] Glass for the bar, kitty and chosen apps; one window alone has no gaps or border
+- [x] Bar: clock calendar with events, Bluetooth pairing, volume and brightness popup, launcher styling
+- [x] Terminal: random cracked ice for every window (off in battery saver), glass sheen, contrast-fitted colors, prompt
+- [x] Screenshots that freeze the screen first
 
 **Next**
-- [ ] Bar: clock calendar, on-screen volume and brightness display, launcher styling
 - [ ] Lock screen polish
 - [ ] GTK, Qt, icon, cursor and font theming (including a glass top bar for apps)
 - [ ] Real wallpapers, screenshots, and a license

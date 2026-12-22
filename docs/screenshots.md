@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Screenshots
 
@@ -20,7 +20,9 @@ Screenshots are saved to `~/Pictures/Screenshots` as `screenshot-YYYYMMDD-HHMMSS
 
 ## Selecting a region
 
-After you press the key, drag a rectangle with the mouse. The selection box uses the accent color of the current mode. Press `Esc` to cancel.
+The moment you press the key, the screen **freezes**: Whiteout takes the picture first and shows it still, so a video, a clock or an animation stops exactly where you saw it, like the Windows snipping tool. Drag a rectangle with the mouse. The selection box uses the accent color of the current mode. Press `Esc` to cancel; the screen unfreezes either way.
+
+The picture is cut from the frozen copy, so the selection box and the dimming never end up in your screenshot. If the bar is not running or Pillow is missing, there is no freeze: the picture is taken right after you select, as a fallback.
 
 ## Drawing on a screenshot
 
@@ -44,7 +46,7 @@ Set `WHITEOUT_SCREENSHOTS` to save somewhere other than `~/Pictures/Screenshots`
 
 ## Requirements
 
-`grim`, `slurp` and `wl-clipboard`, plus `satty` for drawing. If one is missing, a notification and the terminal name the exact package to install.
+`grim`, `slurp` and `wl-clipboard`, plus `satty` for drawing. The freeze needs the Quickshell bar running and `python3-pillow`. If one is missing, a notification and the terminal name the exact package to install.
 
 ## Taking screenshots for the project
 

@@ -19,12 +19,12 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | --- | --- |
 | `preflight` | checks Fedora version, Python, the COPR, and what is missing |
 | `packages` | enables the COPR and installs from `packages/*.list` (asks first) |
-| `commands` | copies the scripts to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
+| `commands` | copies the scripts, themes, ice pictures and `shell/` to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
 | `wallpapers` | creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, adds the defaults if you have no images |
 | `fonts` | installs the fonts in `assets/fonts` for you (`~/.local/share/fonts/whiteout`) |
 | `config` | copies `config/hypr` to `~/.config/hypr` and `config/quickshell` to `~/.config/quickshell` |
 | `session` | installs the systemd user target that the portals need |
-| `terminal` | makes kitty read the theme colors |
+| `terminal` | makes kitty read the Whiteout settings and theme colors, and adds one prompt line to `~/.bashrc` (`WHITEOUT_NO_PROMPT=1` skips it; `--uninstall` removes it) |
 | `theme` | renders the palette for the first time |
 | `settings` | sets the cursor size for GTK apps |
 | `browsers` | keeps Chromium browsers logged in when you come from KDE |
@@ -42,6 +42,7 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | `installer/audit.py` | checks that `packages/*.list` covers every command the repo runs |
 | `packages/*.list` | what gets installed; `whiteout-doctor` reads the same lists |
 | `assets/fonts` | fonts we ship, with their licenses |
+| `shell/` | the kitty prompt, loaded by the line the `terminal` step adds to `~/.bashrc` |
 
 ## When we add something
 

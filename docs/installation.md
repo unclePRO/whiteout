@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Install
 
@@ -51,10 +51,10 @@ It runs these steps in order. Each one is safe to run again.
 | `packages` | Enables the COPR and installs the packages (asks first) |
 | `commands` | Installs the `whiteout-*` commands into `~/.local/bin` |
 | `wallpapers` | Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and adds the default wallpapers |
-| `fonts` | Installs the bar's number font for you |
+| `fonts` | Installs the bar's number font for you (the terminal's font, JetBrains Mono, comes from the package list) |
 | `config` | Copies the Hyprland and Quickshell configuration |
 | `session` | Installs the systemd target that the desktop portals need |
-| `terminal` | Makes kitty read the theme colors |
+| `terminal` | Makes kitty read the Whiteout settings and theme colors, and adds the [prompt](terminal.md#the-prompt) line to `~/.bashrc` (skip it with `WHITEOUT_NO_PROMPT=1`) |
 | `theme` | Renders the colors for the first time |
 | `settings` | Sets the cursor size for GTK apps |
 | `browsers` | Keeps Chromium browsers logged in if you come from KDE |
@@ -84,8 +84,11 @@ It runs these steps in order. Each one is safe to run again.
 | `~/.config/quickshell/whiteout/` | The bar and the notification popups |
 | `~/.config/systemd/user/whiteout-session.target` | The session target that the desktop portals need |
 | `~/.local/bin/` | The `whiteout-*` commands |
-| `~/.local/share/whiteout/` | The scripts and themes the commands run from |
+| `~/.local/share/whiteout/` | The scripts, themes, ice pictures (`assets/glass`) and prompt (`shell/`) the commands run from |
 | `~/.local/share/fonts/whiteout/` | The bar's number font |
+| `~/.config/kitty/` | `whiteout.conf`, and two `include` lines added to your `kitty.conf` |
+| `~/.bashrc` | One line that loads the prompt in kitty. Removed by `--uninstall` |
+| `~/.cache/whiteout/` | The ice pictures drawn for your terminals. Only a cache; `--uninstall` removes it |
 | `~/.local/state/whiteout/` | The current mode, the generated colors, your wallpaper for each mode, the install record and backups |
 | `~/Pictures/Wallpapers/` | Your wallpapers |
 | `~/Pictures/Screenshots/` | Your screenshots |
@@ -115,7 +118,7 @@ The installer reads the lists in `packages/`:
 | List | Contents |
 | --- | --- |
 | `copr.list` | Hyprland, hyprlock, hypridle, hyprpaper, the polkit agent, the portal, satty and Quickshell, from the COPR |
-| `fedora.list` | kitty, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
+| `fedora.list` | kitty, JetBrains Mono, python3-pillow (ice and screenshot freeze), fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
 | `optional.list` | The file manager (Dolphin) and the volume mixer (pavucontrol). Skipped with `--minimal` |
 
 > [!NOTE]

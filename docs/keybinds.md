@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Keys
 
@@ -16,7 +16,7 @@
 | Keys | Action |
 | --- | --- |
 | `Super` + `Q` | Open the terminal (kitty) |
-| `Super` + `R` | Open the launcher (fuzzel) |
+| `Super` + `R` | Open the launcher (fuzzel in the Whiteout colors). Press it again to close it |
 | `Super` + `E` | Open the file manager (dolphin) |
 | `Super` + `B` | Open the browser (set it in `programs.lua`) |
 | `Super` + `Shift` + `V` | Clipboard history |
@@ -79,9 +79,9 @@
 
 | Keys | Action |
 | --- | --- |
-| Volume up, down | Change volume by 5% |
-| Mute, mic mute | Toggle output or microphone |
-| Brightness up, down | Change screen brightness by 5% |
+| Volume up, down | Change volume by 5%, with an on-screen popup |
+| Mute, mic mute | Toggle output or microphone, with an on-screen popup |
+| Brightness up, down | Change screen brightness by 5%, with an on-screen popup |
 | Play, pause, next, previous | Control the media player (playerctl) |
 
 ## Copilot key
@@ -95,6 +95,17 @@ On laptops with a Copilot key, it works as a media key:
 | Hold Copilot, press `→` | Next track |
 
 The key sends `Super` + `Shift` + a key code (201), so `Super` + `Shift` + `←` and `→` do the same on any keyboard.
+
+## In the terminal
+
+| Keys | Action |
+| --- | --- |
+| `Ctrl` + `+`, `Ctrl` + `-`, `Ctrl` + `0` | Bigger, smaller, normal text |
+| `Ctrl` + `Shift` + `Z`, `Ctrl` + `Shift` + `X` | Jump to the previous, next prompt |
+| `Ctrl` + `Shift` + `G` | Show the last command's output in a pager |
+| `Ctrl` + `Shift` + `A`, then `M` or `L` | More opaque or more glassy window (`1` resets) |
+
+More in [Terminal](terminal.md).
 
 ## Change a shortcut
 
