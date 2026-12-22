@@ -1,5 +1,5 @@
 // The top bar: a thin full-width strip with a crisp 1 px bottom edge and a soft shadow under it.
-//   left: Fedora logo menu, workspaces     middle: clock     right: V8, network, sound, battery
+//   left: Fedora logo menu, workspaces     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
 // White mode is translucent so Hyprland can blur what is behind it (frosted glass);
 // black mode is solid (Theme.barOpacity).
 import Quickshell
@@ -98,12 +98,20 @@ PanelWindow {
         }
         spacing: 4
 
+        TrayButton {}
+
         CpuButton {}
 
         NetworkButton {}
 
+        BluetoothButton {}
+
         VolumeButton {}
 
         BatteryButton {}
+
+        ThemeToggle {}
+
+        BellButton {}
     }
 }

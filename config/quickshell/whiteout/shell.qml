@@ -10,4 +10,7 @@ ShellRoot {
 
         Bar {}
     }
+
+    // Notification popups (top right). This is also what starts the notification server.
+    NotificationPopups {}
 }
