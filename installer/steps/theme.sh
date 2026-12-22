@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # shellcheck disable=SC2034,SC2154
-# Step: render the theme for the first time (Hyprland borders, kitty, mako, lock screen).
+# Step: render the theme for the first time (Hyprland borders, kitty, lock screen).
 
 STEP_DESC[theme]="Apply the theme (white or black)"
 

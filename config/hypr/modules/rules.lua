@@ -52,10 +52,10 @@ hl.window_rule({ match = { float = false, workspace = "w[tv1]s[false]" }, roundi
 hl.window_rule({ match = { float = false, workspace = "f[1]s[false]"   }, border_size = 0 })
 hl.window_rule({ match = { float = false, workspace = "f[1]s[false]"   }, rounding    = 0 })
 
--- Glass for notifications (mako draws them slightly see-through, this blurs what is behind).
+-- Glass for the notification popups (drawn slightly see-through by the bar, this blurs what is behind).
 hl.layer_rule({
     name  = "whiteout-notifications-blur",
-    match = { namespace = "^notifications$" },
+    match = { namespace = "^whiteout-notifications$" },
 
     blur         = true,
     ignore_alpha = 0.3,

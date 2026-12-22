@@ -156,8 +156,6 @@ def reload_apps(data: dict) -> None:
         run_quiet(["pkill", "-USR1", "-x", "kitty"])  # kitty reloads its config on SIGUSR1
     if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         run_quiet(["hyprctl", "reload"])
-    if shutil.which("makoctl"):
-        run_quiet(["makoctl", "reload"])  # notification daemon picks up the new colors
     wp = Path(__file__).resolve().parent / "whiteout-wallpaper"
     if wp.is_file() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.Popen([sys.executable, str(wp), "apply"], start_new_session=True,  # each mode keeps its own wallpaper

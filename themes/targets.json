@@ -1,6 +1,5 @@
 {
   "_comment": "Where each rendered template is written. Placeholders: {state} = ~/.local/state/whiteout, {config} = ~/.config. Templates not listed here go to {state}.",
   "whiteout-colors.lua": "{config}/hypr/whiteout-colors.lua",
-  "mako-config": "{config}/mako/config",
   "hyprlock-config": "{config}/hypr/hyprlock.conf"
 }

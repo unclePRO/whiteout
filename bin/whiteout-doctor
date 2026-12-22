@@ -286,7 +286,7 @@ def check_live(r: Report) -> None:
             else:
                 r.fail(f"{unit} is {state or 'not active'}", "log out and in; see docs/troubleshooting.md")
     if shutil.which("pgrep"):
-        for proc in ("quickshell", "mako", "hypridle", "hyprpaper"):
+        for proc in ("quickshell", "hypridle", "hyprpaper"):
             if subprocess.run(["pgrep", "-x", proc], stdout=subprocess.DEVNULL).returncode == 0:
                 r.ok(f"{proc} is running")
             else:

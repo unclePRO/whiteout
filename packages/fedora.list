@@ -3,7 +3,6 @@
 # Format, one package per line:   <package>   [<command it provides> ...]
 kitty                         kitty
 fuzzel                        fuzzel
-mako                          mako makoctl
 grim                          grim
 slurp                         slurp
 cliphist                      cliphist

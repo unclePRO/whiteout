@@ -10,10 +10,8 @@ hl.on("hyprland.start", function()
     -- Wallpaper (starts hyprpaper and applies the saved wallpaper for the current mode)
     hl.exec_cmd("$HOME/.local/bin/whiteout-wallpaper apply")
 
-    -- Notifications (temporary daemon until the Quickshell one exists)
-    hl.exec_cmd("mako")
-
-    -- The bar (Quickshell, config in ~/.config/quickshell/whiteout).
+    -- The bar and the notifications (Quickshell, config in ~/.config/quickshell/whiteout).
+    -- Quickshell is also the notification daemon, so no other one (mako, dunst...) may run.
     -- To restart it while testing:  pkill quickshell; quickshell -c whiteout &
     hl.exec_cmd("quickshell -c whiteout")
 
