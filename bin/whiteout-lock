@@ -1,0 +1,636 @@
+#!/usr/bin/env python3
+"""whiteout-lock: the lock screen, with frost that slowly closes in until the screen turns off.
+
+  whiteout-lock            lock now (hypridle runs this; Super+L asks hypridle to)
+  whiteout-lock prepare    draw the frost pictures for the current mode and wallpaper, if they are not there yet
+  whiteout-lock status     which pictures are ready and how long the frost takes
+  whiteout-lock dim|undim  dim the screen before locking / bring the brightness back (hypridle runs these)
+  whiteout-lock preview --at 0.6 --out frost.png [--mode white]    one picture to look at, without locking
+
+hyprlock does the locking and checks the password. This script only gives it pictures and small texts to show, so if
+it ever stops, the screen simply stays locked with the last picture. If hyprlock itself crashes it is started again.
+
+How the frost works: %d pictures are drawn ahead of time, from a clear pane to an icy, dark one. While the screen is
+locked, hyprlock asks every second which one to show and blends from one to the next. The frost is finished exactly when
+the screen turns off: the time comes from the "screen off" listener in hypridle.conf. Touch a key or the mouse and it
+melts away, then starts again.
+"""
+import argparse
+import fcntl
+import hashlib
+import html
+import json
+import math
+import os
+import random
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+MODES = ("white", "black")
+STEPS = 60                # pictures from clear to dark
+LOOK = 1                  # raise this when the drawing changes, so old pictures are thrown away
+MELT = 0.40               # how much frost melts per second when you touch a key or the mouse
+STILL_AFTER = 2           # hypridle.conf: seconds without input until whiteout-still is touched
+DARK_FROM = 0.88          # the last part of the frost also goes dark, so the screen-off is not a jump
+__doc__ = __doc__ % STEPS
+
+INK_FROM = 0.22           # "ink": the color of the corner texts once the corners have frozen over (white mode: dark on frost)
+patience = 5.0            # seconds to wait for hyprctl and whiteout-wallpaper; short while locking
+
+# "tone" colors the wallpaper so that pale frost and pale text stand out on it (see: the bar in white mode).
+STYLE = {
+    "white": {"tone": "#1A5680", "toned": 0.60, "light": 0.72, "haze": "#D8ECFA", "crystal": "#FFFFFF", "shade": "#0E3A58",
+              "fog": 0.92, "ferns": 0.95, "ink": "#0B1620"},
+    "black": {"tone": "#04100D", "toned": 0.42, "light": 0.62, "haze": "#6FA9B2", "crystal": "#CDEBEE", "shade": "#000000",
+              "fog": 0.66, "ferns": 0.80, "ink": ""},
+}
+
+
+def home_dir(variable: str, *default: str) -> Path:
+    return Path(os.environ.get(variable) or Path.home().joinpath(*default))
+
+
+STATE = home_dir("XDG_STATE_HOME", ".local", "state") / "whiteout"
+CACHE = home_dir("XDG_CACHE_HOME", ".cache") / "whiteout" / "lock"
+CONFIG = home_dir("XDG_CONFIG_HOME", ".config")
+
+
+def runtime() -> Path:
+    base = os.environ.get("XDG_RUNTIME_DIR")
+    return Path(base) if base else Path(f"/run/user/{os.getuid()}")
+
+
+LIVE = runtime() / "whiteout-lock"      # what hyprlock shows right now, one small file each
+
+
+def output(cmd: list, timeout: float = 2.0) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def current_mode() -> str:
+    try:
+        mode = (STATE / "current").read_text().strip()
+    except OSError:
+        mode = ""
+    return mode if mode in MODES else "black"
+
+
+def wallpaper(mode: str):
+    """The wallpaper of this mode, chosen by the same rules as whiteout-wallpaper."""
+    tool = Path(__file__).resolve().parent / "whiteout-wallpaper"
+    path = output([sys.executable, "-I", str(tool), "path", mode], patience)
+    return Path(path) if path and Path(path).is_file() else None
+
+
+def screen_size() -> tuple:
+    """The size of the biggest screen in pixels (at most 2560 wide: the frost is soft, more would only cost space)."""
+    best = (1920, 1080)
+    try:
+        sizes = [(m["height"], m["width"]) if m.get("transform", 0) % 2 else (m["width"], m["height"])
+                 for m in json.loads(output(["hyprctl", "monitors", "-j"], patience) or "[]")]
+        best = max(((int(w), int(h)) for w, h in sizes if w > 0 and h > 0), key=lambda s: s[0] * s[1], default=best)
+    except (ValueError, KeyError, TypeError):
+        pass
+    fit = min(1.0, 2560 / max(best))
+    return int(best[0] * fit) // 2 * 2, int(best[1] * fit) // 2 * 2
+
+
+# ------------------------------------------------------------------------------------------------ drawing
+
+def rgb(value: str) -> tuple:
+    return tuple(int(value[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def smooth(a: float, b: float, x: float) -> float:
+    t = min(max((x - a) / (b - a), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+class Frost:
+    """The frost for one screen size. Every crystal knows WHEN it freezes, so any moment can be drawn from it."""
+
+    def __init__(self, size: tuple, seed: int):
+        from PIL import Image, ImageChops, ImageDraw, ImageFilter
+        self.size = W, H = size
+        rnd = self.rnd = random.Random(seed)
+        self.unit = H / 1200.0
+        self.half = min(W, H) / 2
+
+        # 1. the crystals: feathers of ice that grow in from the edges, like on a cold window
+        self.big = Image.new("L", (W * 2, H * 2), 0)
+        self.when = Image.new("L", (W // 2, H // 2), 255)
+        self.pen, self.clock = ImageDraw.Draw(self.big), ImageDraw.Draw(self.when)
+        self.lines = []
+        self.gust = [rnd.uniform(0, 2 * math.pi) for _ in range(4)]
+        around = 2 * (W + H)
+        at = 0.0
+        while at < around:
+            self.feather_at(at)
+            at += rnd.uniform(9, 30) * self.unit
+        self.lines.sort(reverse=True)               # the earliest are drawn last, on top
+        for t, x0, y0, x1, y1, bright, wide in self.lines:
+            self.pen.line((x0 * 2, y0 * 2, x1 * 2, y1 * 2), fill=bright, width=wide)
+            self.clock.line((x0 / 2, y0 / 2, x1 / 2, y1 / 2), fill=min(254, int(t * 254)), width=2)
+        self.crystals = self.big.resize((W, H), Image.BOX)
+        self.when = self.when.filter(ImageFilter.MinFilter(3)).resize((W, H), Image.BILINEAR)
+        del self.big, self.pen, self.clock, self.lines
+
+        # 2. the haze between them: from the edges to the middle, in uneven patches
+        w, h = max(16, W // 12), max(16, H // 12)
+        noise = self.patches(w, h)
+        px, depth = [], []
+        for j in range(h):
+            for i in range(w):
+                x, y = (i + 0.5) / w, (j + 0.5) / h
+                u, v = abs(2 * x - 1), abs(2 * y - 1)
+                d = max(0.0, 1 - (u ** 2.6 + v ** 2.6) ** (1 / 2.6))     # 0 at the border (and past the round corners), 1 in the middle
+                px.append(int(255 * min(1.0, max(0.0, 0.80 * d ** 0.85 + 0.62 * (noise[j * w + i] - 0.5) + 0.10))))
+                depth.append(int(255 * (1 - 0.84 * smooth(0.10, 0.72, d))))      # thick at the edges, thin in the middle
+        self.haze_when = Image.new("L", (w, h))
+        self.haze_when.putdata(px)
+        self.haze_when = self.haze_when.resize((W, H), Image.BICUBIC)
+        self.haze_depth = Image.new("L", (w, h))
+        self.haze_depth.putdata(depth)
+        self.haze_depth = self.haze_depth.resize((W, H), Image.BICUBIC)
+
+        # 3. the grain of the ice, so the haze looks frozen and not like fog
+        grain = Image.new("L", (W, H), 128)
+        for scale, share in ((8, 0.5), (3, 0.5), (1, 0.45)):
+            layer = Image.effect_noise((W // scale + 1, H // scale + 1), 70).resize((W, H), Image.BICUBIC)
+            grain = Image.blend(grain, layer, share)
+        self.grain = grain.point([min(255, max(0, int(214 + (v - 128) * 0.85))) for v in range(256)])
+        self.haze_depth = ImageChops.multiply(self.haze_depth, self.grain)
+        # rough up the freezing times too: the front of the frost breaks into specks instead of being a soft edge
+        specks = Image.effect_noise((W, H), 80)
+        clumps = Image.effect_noise((W // 5 + 1, H // 5 + 1), 90).resize((W, H), Image.BICUBIC)
+        rough = Image.blend(specks, clumps, 0.55).point([int(128 + (v - 128) * 0.42) for v in range(256)])
+        self.haze_when = ImageChops.add(self.haze_when, rough, 1, -128)
+
+    def patches(self, w: int, h: int) -> list:
+        from PIL import Image
+        total = [0.0] * (w * h)
+        for cells, share in ((5, 0.42), (12, 0.30), (30, 0.28)):
+            small = Image.new("L", (cells, max(3, cells * h // w)))
+            small.putdata([self.rnd.randrange(256) for _ in range(small.width * small.height)])
+            for i, v in enumerate(small.resize((w, h), Image.BICUBIC).tobytes()):
+                total[i] += share * v / 255
+        return total
+
+    def feather_at(self, at: float) -> None:
+        """One feather that starts at the border, `at` pixels along it."""
+        W, H, rnd = *self.size, self.rnd
+        if at < W:
+            x, y, inward = at, -2.0, math.pi / 2
+        elif at < W + H:
+            x, y, inward = W + 2.0, at - W, math.pi
+        elif at < 2 * W + H:
+            x, y, inward = 2 * W + H - at, H + 2.0, -math.pi / 2
+        else:
+            x, y, inward = -2.0, 2 * (W + H) - at, 0.0
+        turn = at / (2 * (W + H)) * 2 * math.pi
+        gust = 0.5 + 0.25 * (math.sin(2 * turn + self.gust[0]) + 0.6 * math.sin(5 * turn + self.gust[1]) + 0.5 * math.sin(11 * turn + self.gust[2]))
+        length = self.half * (0.10 + 0.78 * rnd.random() ** 2.6) * (0.45 + 0.9 * gust)
+        self.stem(x, y, inward + rnd.gauss(0, 0.42), length, rnd.uniform(0.0, 0.16) + 0.10 * (1 - gust), 0)
+
+    def stem(self, x: float, y: float, angle: float, length: float, start: float, level: int) -> None:
+        """A crystal: a slightly bent line with side branches at 60 degrees, as ice grows. Longer = later."""
+        rnd, u = self.rnd, self.unit
+        step = (7.0, 5.0, 4.5)[level] * u
+        bend = rnd.gauss(0, 0.010)
+        side = rnd.choice((-1, 1))
+        walked = 0.0
+        while walked < length:
+            angle += bend + rnd.gauss(0, 0.02)
+            nx, ny = x + math.cos(angle) * step, y + math.sin(angle) * step
+            walked += step
+            t = start + walked / self.half * (0.80, 1.4, 1.7)[level]
+            if t >= 0.97 or not (-20 < nx < self.size[0] + 20 and -20 < ny < self.size[1] + 20):
+                break
+            left = 1 - walked / length
+            bright = int((235, 190, 150)[level] * (0.45 + 0.55 * left))
+            self.lines.append((t, x, y, nx, ny, bright, max(1, int((4.2, 2.2, 1.4)[level] * u * (0.4 + 0.6 * left) + 0.5))))
+            x, y = nx, ny
+            if level < 2:
+                side = -side
+                branch = (length - walked) * (0.42, 0.34)[level] * rnd.uniform(0.5, 1.15)
+                if branch > step * 1.2:
+                    self.stem(x, y, angle + side * math.radians(60) + rnd.gauss(0, 0.05), branch, t, level + 1)
+
+    def at(self, base, p: float, style: dict):
+        """The picture at the moment p: 0 = clear, 1 = frozen over and dark."""
+        from PIL import Image, ImageChops
+        cold = min(1.0, p / DARK_FROM) ** 1.2        # slow at first, as the glass cools down
+        def frozen(when, now, soft):        # 0..255: how frozen each point is at the time `now`
+            return when.point([min(255, max(0, int(255 * smooth(-soft, soft, now - v / 255)))) for v in range(256)])
+        out = base
+        if cold > 0:
+            haze = ImageChops.multiply(frozen(self.haze_when, cold * 1.42 - 0.24, 0.24), self.haze_depth)
+            out = Image.composite(Image.new("RGB", self.size, rgb(style["haze"])), out, haze.point([int(v * style["fog"]) for v in range(256)]))
+            ice = ImageChops.multiply(frozen(self.when, cold * 1.06 - 0.02, 0.035), self.crystals)
+            under = ImageChops.offset(ice, 2, 2).point([int(v * 0.42) for v in range(256)])
+            out = Image.composite(Image.new("RGB", self.size, rgb(style["shade"])), out, under)
+            out = Image.composite(Image.new("RGB", self.size, rgb(style["crystal"])), out, ice.point([int(v * style["ferns"]) for v in range(256)]))
+        if p > DARK_FROM:
+            light = 1 - 0.985 * smooth(DARK_FROM, 1.0, p)
+            out = out.point([int(v * light + 0.5) for v in range(256)] * 3)
+        return out
+
+
+def backdrop(path, size: tuple, style: dict):
+    """The wallpaper, filled to the screen, blurred, and toned so that the frost and the text stand out."""
+    from PIL import Image, ImageChops, ImageFilter
+    W, H = size
+    tone = Image.new("RGB", (W, H), rgb(style["tone"]))
+    if path is None:
+        return tone
+    with Image.open(path) as im:
+        im.draft("RGB", (W, H))
+        im = im.convert("RGB")
+    fill = max(W / im.width, H / im.height)
+    cw, ch = W / fill, H / fill
+    left, top = (im.width - cw) / 2, (im.height - ch) / 2
+    im = im.resize((W // 4, H // 4), Image.BICUBIC, box=(left, top, left + cw, top + ch), reducing_gap=2.0)
+    im = im.filter(ImageFilter.GaussianBlur(4.5 * H / 1200)).resize((W, H), Image.BICUBIC)
+    im = im.point([int(v * style["light"]) for v in range(256)] * 3)
+    im = Image.blend(im, tone, style["toned"])
+    # a trace of grain: a very soft picture shows bands of color without it
+    dust = Image.effect_noise((W, H), 5).convert("RGB")
+    return ImageChops.add(im, dust, 1, -128)
+
+
+def set_for(mode: str) -> tuple:
+    """(folder, wallpaper, size): the folder name changes with everything the pictures depend on."""
+    size, path = screen_size(), wallpaper(mode)
+    try:
+        stamp = f"{path} {path.stat().st_mtime_ns}" if path else "none"
+    except OSError:
+        stamp = "none"
+    key = hashlib.sha1(json.dumps([LOOK, STEPS, STYLE[mode], stamp, size]).encode()).hexdigest()[:12]
+    return CACHE / f"{mode}-{key}", path, size
+
+
+def prepare() -> int:
+    """Draw the pictures for the current mode, unless they are there. Slow on purpose: lowest priority."""
+    CACHE.mkdir(parents=True, exist_ok=True)
+    with open(CACHE / "prepare.lock", "w") as held:
+        try:
+            fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return 0        # another one is drawing already
+        for _ in range(3):  # (the mode or wallpaper may change while we draw)
+            mode = current_mode()
+            folder, path, size = set_for(mode)
+            if folder.is_dir():
+                break
+            try:
+                os.nice(19)
+                frost = Frost(size, int(folder.name[-6:], 16))
+                try:
+                    base = backdrop(path, size, STYLE[mode])
+                except (OSError, ValueError):
+                    base = backdrop(None, size, STYLE[mode])
+                temp = CACHE / f".{folder.name}.tmp"
+                shutil.rmtree(temp, ignore_errors=True)
+                temp.mkdir()
+                for i in range(STEPS):
+                    frost.at(base, i / (STEPS - 1), STYLE[mode]).save(temp / f"{i:02d}.jpg", quality=90)
+                os.replace(temp, folder)
+            except ImportError:
+                print("whiteout-lock: python3-pillow is missing, so the lock screen has no frost", file=sys.stderr)
+                return 1
+        # keep the newest set of each mode, so switching back and forth draws nothing new
+        for mode in MODES:
+            sets = sorted((d for d in CACHE.glob(f"{mode}-*") if d.is_dir()), key=lambda d: d.stat().st_mtime)
+            keep = set_for(mode)[0]
+            for old in sets:
+                if old != (keep if keep in sets else sets[-1]):
+                    shutil.rmtree(old, ignore_errors=True)
+        for left in CACHE.glob(".*.tmp"):
+            shutil.rmtree(left, ignore_errors=True)
+    return 0
+
+
+def spawn_prepare() -> None:
+    subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "prepare"], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def ready_set():
+    """The pictures to use now: the right ones, else older ones of the same mode, else None."""
+    mode = current_mode()
+    folder = set_for(mode)[0]
+    if folder.is_dir():
+        return folder
+    old = sorted((d for d in CACHE.glob(f"{mode}-*") if (d / f"{STEPS - 1:02d}.jpg").is_file()), key=lambda d: d.stat().st_mtime)
+    return old[-1] if old else None
+
+
+# ------------------------------------------------------------------------------------------------ time
+
+def screen_off_after(text: str = None):
+    """Seconds without input until the screen turns off, from hypridle.conf (the listener with dpms), or None."""
+    if text is None:
+        try:
+            text = (CONFIG / "hypr" / "hypridle.conf").read_text()
+        except OSError:
+            return None
+    text = re.sub(r"(?m)(^|\s)#.*$", "", text)
+    found = []
+    for block in re.findall(r"(?ms)^\s*listener\s*\{(.*?)^\s*\}", text):
+        seconds = re.search(r"(?m)^\s*timeout\s*=\s*(\d+)", block)
+        off = re.search(r"(?m)^\s*on-timeout\s*=.*dpms.*(disable|off)", block)
+        if seconds and off:
+            found.append(int(seconds.group(1)))
+    return min(found) if found else None
+
+
+def idle_seconds(now: float):
+    """How long nothing was touched, or None if hypridle does not tell us (an older hypridle.conf)."""
+    def touched(name):
+        try:
+            return (runtime() / name).stat().st_mtime
+        except OSError:
+            return None
+    still, moved = touched("whiteout-still"), touched("whiteout-moved")
+    if still is None and moved is None:
+        return None
+    if still is None or (moved is not None and moved >= still):
+        return 0.0
+    return max(0.0, now - still + STILL_AFTER)
+
+
+class Growth:
+    """How far the frost is. It ends when the screen turns off, whatever the idle time was when the lock started."""
+
+    def __init__(self, now: float, idle, off):
+        self.off = off or 300.0
+        self.begin, self.last = now, now
+        self.idle = idle
+        self.from_idle = idle or 0.0
+        self.span = self.off - self.from_idle
+        if self.span < 5:                       # locked when the screen should be off already: take the full time from now
+            self.span = self.off
+        self.value = 0.0
+
+    def step(self, now: float, idle) -> float:
+        if idle is None:
+            idle = now - self.begin
+        elif self.idle is not None and idle < self.idle - 0.5:
+            self.from_idle, self.span = 0.0, self.off       # something was touched: from here on the whole time counts
+        self.idle = idle
+        # 2 seconds early: hyprlock needs that long to pick the picture up and blend to it
+        aim = min(1.0, max(0.0, (idle + 2 - self.from_idle) / self.span)) if idle > 0 else 0.0
+        self.value = max(aim, self.value - MELT * (now - self.last)) if aim < self.value else aim
+        self.last = now
+        return self.value
+
+
+# ------------------------------------------------------------------------------------------------ locking
+
+def write(name: str, text: str) -> None:
+    path = LIVE / name
+    try:
+        if path.read_text() == text:
+            return
+    except OSError:
+        pass
+    temp = LIVE / f".{name}.tmp"
+    temp.write_text(text)
+    os.replace(temp, path)
+
+
+class Screen:
+    """Puts the frost on the screen: writes the next picture and tells hyprlock its name.
+
+    hyprlock looks once a second and blends to the picture it finds. If it is still blending at that moment it skips the
+    new one and does not try it again, so every picture is offered under a new name for a few more seconds. Between two
+    drawn pictures the mix of both is shown, so the frost creeps even when it has seven minutes to fill the screen.
+    """
+    FINE = 6            # mixes between two drawn pictures
+
+    def __init__(self, folder: Path):
+        self.folder, self.turn, self.shown, self.changed, self.wrote = folder, 0, None, 0.0, 0.0
+        self.open = {}
+
+    def drawn(self, i: int):
+        from PIL import Image
+        if i not in self.open:
+            self.open = {k: v for k, v in self.open.items() if abs(k - i) <= 1}
+            with Image.open(self.folder / f"{i:02d}.jpg") as im:
+                self.open[i] = im.convert("RGB")
+        return self.open[i]
+
+    def show(self, level: float, now: float, melting: bool = False) -> None:
+        if now - self.wrote < 0.9 and self.shown is not None:
+            return
+        want = round(level * (STEPS - 1) * self.FINE)
+        if melting:
+            want = want // self.FINE * self.FINE        # it moves fast, a mix would not be seen
+        if want == self.shown and now - self.changed > 5:
+            return
+        if want != self.shown:
+            self.shown, self.changed = want, now
+        name = LIVE / f"frost-{self.turn}.jpg"
+        temp = LIVE / ".frost.tmp"
+        i, part = divmod(want, self.FINE)
+        if part:
+            from PIL import Image
+            Image.blend(self.drawn(i), self.drawn(i + 1), part / self.FINE).save(temp, "JPEG", quality=88)
+        else:
+            shutil.copyfile(self.folder / f"{i:02d}.jpg", temp)
+        os.replace(temp, name)
+        write("frame", str(name))
+        self.turn, self.wrote = (self.turn + 1) % 3, now
+
+
+def battery_text(root: Path = Path("/sys/class/power_supply")) -> str:
+    for bat in sorted(root.glob("BAT*")):
+        try:
+            level = int((bat / "capacity").read_text())
+            state = (bat / "status").read_text().strip()
+        except (OSError, ValueError):
+            continue
+        return f"{level}%" + ("  charging" if state == "Charging" else "  low" if level <= 15 and state == "Discharging" else "")
+    return ""
+
+
+def song_text() -> str:
+    if not shutil.which("playerctl"):
+        return ""
+    for line in output(["playerctl", "-a", "metadata", "--format", "{{status}}\t{{title}}\t{{artist}}"], 1.0).splitlines():
+        parts = (line.split("\t") + ["", ""])[:3]
+        if parts[0] == "Playing" and parts[1].strip():
+            text = " · ".join(p.strip() for p in parts[1:] if p.strip())
+            return "♪  " + html.escape(text if len(text) <= 60 else text[:59].rstrip() + "…", quote=False)
+    return ""
+
+
+def caps_on(root: Path = Path("/sys/class/leds")) -> bool:
+    for led in root.glob("*::capslock/brightness"):
+        try:
+            if int(led.read_text()) > 0:
+                return True
+        except (OSError, ValueError):
+            pass
+    return False
+
+
+def minimal_config() -> Path:
+    """A plain lock screen, in case the normal hyprlock.conf is broken: locking always works."""
+    path = LIVE / "plain.conf"
+    path.write_text("background {\n    color = rgb(0a1412)\n}\n\ninput-field {\n    size = 300, 50\n    position = 0, 0\n"
+                    "    halign = center\n    valign = center\n}\n")
+    return path
+
+
+def start_hyprlock(plain: bool = False):
+    cmd = ["hyprlock"] + (["-c", str(minimal_config())] if plain else [])
+    try:
+        return subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError as e:
+        print(f"whiteout-lock: could not start hyprlock ({e})", file=sys.stderr)
+        return None
+
+
+def lock() -> int:
+    global patience
+    patience = 0.7
+    LIVE.mkdir(mode=0o700, parents=True, exist_ok=True)
+    LIVE.chmod(0o700)
+    held = open(LIVE / "lock", "w")
+    try:
+        fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0        # locked already
+    os.set_inheritable(held.fileno(), False)
+    # Everything except starting hyprlock is decoration, so nothing here may stop the lock.
+    pictures = screen = None
+    try:
+        for name in ("frame", "battery", "song", "caps"):
+            (LIVE / name).unlink(missing_ok=True)
+        pictures = ready_set()
+        if pictures:
+            screen = Screen(pictures)
+            screen.show(0.0, time.time())
+    except Exception as e:
+        print(f"whiteout-lock: no frost this time ({e})", file=sys.stderr)
+    locker = start_hyprlock()
+    started, tries = time.monotonic(), 0
+    growth, turn, inked = None, 0, ""
+    try:
+        undim()
+        if pictures is None or pictures != set_for(current_mode())[0]:
+            spawn_prepare()
+    except Exception:
+        pass
+    while True:
+        code = None if locker else 1
+        if locker:
+            code = locker.poll()
+        if code == 0:
+            break       # unlocked
+        if code is not None:
+            # It crashed or could not start. Hyprland keeps the screen locked meanwhile; start it again.
+            tries = tries + 1 if time.monotonic() - started < 20 else 1
+            if tries > 5:
+                return 1
+            time.sleep(0.3)
+            locker, started = start_hyprlock(plain=tries >= 3), time.monotonic()
+            continue
+        try:
+            now = time.time()
+            idle = idle_seconds(now)
+            if growth is None:
+                growth = Growth(now, idle, screen_off_after())
+            before = growth.value
+            level = growth.step(now, idle)
+            if screen is None and turn % 4 == 0:
+                pictures = ready_set()
+                screen = Screen(pictures) if pictures else None
+            if screen:
+                screen.show(level, now, level < before)
+            ink = STYLE[pictures.name.split("-")[0]]["ink"] if pictures and level > INK_FROM else ""
+            if ink != inked:
+                inked, turn = ink, 0            # (0: write both corner texts now)
+            paint = (lambda t: f'<span foreground="{ink}">{t}</span>' if ink and t else t)
+            if level < 1:                       # at 1 the screen is off, so there is nobody to tell
+                write("caps", "Caps Lock is on" if caps_on() else "")
+                if turn % 20 == 0:
+                    write("battery", paint(battery_text()))
+                if turn % 6 == 0:
+                    write("song", paint(song_text()))
+        except Exception as e:
+            if turn % 60 == 0:
+                print(f"whiteout-lock: {e}", file=sys.stderr)
+        turn += 1
+        time.sleep(0.5)
+    for left in LIVE.glob("*frost*"):
+        left.unlink(missing_ok=True)
+    return 0
+
+
+# ------------------------------------------------------------------------------------------------ brightness
+
+def dim() -> int:
+    """Dim the screen, except on the lock screen: there the frost does it."""
+    if subprocess.run(["pidof", "-q", "hyprlock"]).returncode == 0:
+        return 0
+    flag = runtime() / "whiteout-dimmed"
+    if not flag.exists():
+        flag.touch()
+        subprocess.run(["brightnessctl", "-q", "-s", "set", "10%"])
+    return 0
+
+
+def undim() -> int:
+    flag = runtime() / "whiteout-dimmed"
+    if flag.exists():
+        flag.unlink(missing_ok=True)
+        subprocess.run(["brightnessctl", "-q", "-r"])
+    return 0
+
+
+def status() -> int:
+    mode = current_mode()
+    folder, path, size = set_for(mode)
+    off = screen_off_after()
+    print(f"mode            {mode}")
+    print(f"wallpaper       {path or 'none found'}")
+    print(f"frost pictures  {'ready' if folder.is_dir() else 'not drawn yet (run: whiteout-lock prepare)'}  {size[0]}x{size[1]}")
+    print(f"screen off      {f'after {off} s without input' if off else 'no listener found in hypridle.conf, so the frost takes 300 s'}")
+    print(f"idle signal     {'ok' if idle_seconds(time.time()) is not None else 'none yet (restart hypridle)'}")
+    return 0
+
+
+def preview(args) -> int:
+    mode = args.mode or current_mode()
+    size = screen_size()
+    Frost(size, 7).at(backdrop(wallpaper(mode), size, STYLE[mode]), min(1.0, max(0.0, args.at)), STYLE[mode]).save(args.out)
+    print(args.out)
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(prog="whiteout-lock", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("action", nargs="?", default="lock", choices=("lock", "prepare", "status", "dim", "undim", "preview"))
+    parser.add_argument("--at", type=float, default=0.6)
+    parser.add_argument("--out", default="frost.png")
+    parser.add_argument("--mode", choices=MODES)
+    args = parser.parse_args()
+    if args.action == "preview":
+        return preview(args)
+    return {"lock": lock, "prepare": prepare, "status": status, "dim": dim, "undim": undim}[args.action]()
+
+
+if __name__ == "__main__":
+    signal.signal(signal.SIGHUP, signal.SIG_IGN)
+    sys.exit(main())

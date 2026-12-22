@@ -89,6 +89,7 @@ hl.config({
 hl.config({
     misc = {
         force_default_wallpaper = 0,     -- 0 = never show Hyprland's built-in mascot wallpapers (hyprpaper handles wallpapers)
+        allow_session_lock_restore = true,  -- if the lock screen ever crashes, whiteout-lock may start it again (it stays locked)
         disable_hyprland_logo   = true,  -- no Hyprland logo behind windows
     },
 })

@@ -96,6 +96,19 @@ uninstall_ice_cache() { # the pictures whiteout-ice drew for the terminals: only
   info "removed     the drawn ice pictures ($(tilde "$ICE_CACHE"))"
 }
 
+uninstall_lock_cache() { # the frost pictures whiteout-lock drew: only a cache
+  local cache=${ICE_CACHE%/*}/lock
+  [[ -d $cache ]] || return 0
+  if (( DRY_RUN )); then
+    would "remove the drawn frost pictures in $(tilde "$cache")"
+    return 0
+  fi
+  find "$cache" -type f \( -name '*.jpg' -o -name prepare.lock \) -delete
+  find "$cache" -depth -type d -empty -delete
+  rmdir -- "${cache%/*}" 2>/dev/null || true
+  info "removed     the drawn frost pictures ($(tilde "$cache"))"
+}
+
 uninstall_gset() { # "schema key" value
   local schema=${1%% *} key=${1#* } value=$2
   have gsettings || return 0
@@ -125,6 +138,12 @@ uninstall_run() {
     esac
   done < "$MANIFEST"
 
+  if (( DRY_RUN )); then
+    would "put your GTK theme, icons and cursor back"
+  else
+    python3 -I "$REPO_DIR/bin/whiteout-apps" off || warn "could not put the app settings back; run: whiteout-apps off"
+  fi
+
   while IFS=$'\t' read -r kind a b; do
     case $kind in
       line) uninstall_line "$a" "$b" ;;
@@ -137,6 +156,7 @@ uninstall_run() {
   done < <(tac -- "$MANIFEST")
 
   uninstall_ice_cache
+  uninstall_lock_cache
 
   if (( ! DRY_RUN )); then
     mv -- "$MANIFEST" "$STATE_DIR/manifest.removed-$RUN_ID"

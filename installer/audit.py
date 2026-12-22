@@ -23,15 +23,16 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Always present on a Fedora desktop install (coreutils, util-linux, procps-ng, systemd, glib2, bash).
 BASE = {
-    "sh", "bash", "sleep", "date", "cat", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "chmod", "sed", "awk",
+    "sh", "bash", "sleep", "date", "cat", "touch", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "chmod", "sed", "awk",
     "grep", "sort", "find", "tac", "tr", "cut", "head", "tail", "tee", "xargs", "dirname", "basename",
     "mktemp", "install", "timeout", "printf", "echo", "test", "true", "false",
-    "systemctl", "loginctl", "pgrep", "pkill", "pidof", "gsettings",
+    "systemctl", "loginctl", "busctl", "pgrep", "pkill", "pidof", "gsettings",
 }
 # Only used when installed (behind `command -v` or shutil.which), so a list entry is not required.
 OPTIONAL_PROBES = {
     "hyprshutdown": "Super+M uses it if present, else exits Hyprland directly",
     "kdialog": "the wallpaper picker uses it when zenity is missing",
+    "powerprofilesctl": "whiteout-ice asks the power mode over D-Bus first and this second; without it the ice stays on",
     "brave-browser": "Super+B opens it; it is not in the Fedora repos, so set `browser` in programs.lua to the one you use",
 }
 # Scripts that only look for commands (they check for them, they do not depend on them).

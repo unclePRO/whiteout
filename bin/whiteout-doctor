@@ -245,6 +245,21 @@ def check_files(r: Report) -> None:
     else:
         r.warn("the Whiteout prompt is not in ~/.bashrc (kitty keeps your normal prompt)", REINSTALL)
 
+    if (CONFIG / "autostart" / "whiteout-apps-off.desktop").is_file():
+        r.ok("other desktops get your own app settings back")
+    else:
+        r.warn("the autostart file that puts your app settings back in Plasma is missing", REINSTALL)
+    # Dolphin follows Whiteout only while no scheme is picked by hand and nothing shadows ours
+    for name in ("dolphinrc", "kdeglobals"):
+        rc = CONFIG / name
+        picked = re.search(r"^\[UiSettings\][^\[]*?^ColorScheme=(\S.*)$", rc.read_text(errors="replace"), re.M | re.S) if rc.is_file() else None
+        if picked and picked.group(1).strip() != "Whiteout":
+            r.warn(f"Dolphin keeps the color scheme {picked.group(1).strip()!r} set in {tilde(rc)}",
+                   "in Dolphin: menu, Configure, Window Color Scheme, Whiteout")
+    plugins = [p for d in ("/usr/lib64/qt6", "/usr/lib/qt6") for p in Path(d).glob("plugins/platformthemes/libqgtk3.so")]
+    if Path("/usr/lib64/qt6/plugins").is_dir() and not plugins:
+        r.warn("Qt's GTK plugin (libqgtk3.so) is missing, so plain Qt apps keep their own colors", "sudo dnf install qt6-qtbase-gui")
+
     colors = STATE / "kitty-colors.conf"
     if colors.is_file():
         found = re.search(r"^background_image\s+(\S.*)$", colors.read_text(), re.M)
@@ -290,6 +305,21 @@ def check_theme(r: Report) -> None:
         r.ok(f"current mode: {mode}")
 
 
+def check_lock(r: Report) -> None:
+    """The lock screen: can it check passwords, and is its frost ready?"""
+    if not shutil.which("hyprlock"):
+        return          # check_packages has said so
+    if not any(Path(d, "hyprlock").is_file() for d in ("/etc/pam.d", "/usr/lib/pam.d")):
+        r.warn("no PAM file for hyprlock (/etc/pam.d/hyprlock)", "it uses the one of 'su' instead; test it with Super+L before you rely on it")
+    text = run_text([sys.executable, "-I", str(WHITEOUT_HOME / "bin" / "whiteout-lock"), "status"])
+    if re.search(r"(?m)^frost pictures +ready", text):
+        r.ok("lock screen frost is drawn")
+    else:
+        r.warn("lock screen frost is not drawn yet", "it is drawn at the first lock, or now with: whiteout-lock prepare")
+    if re.search(r"(?m)^idle signal +none", text):
+        r.warn("the lock screen does not hear from hypridle", "restart it: pkill hypridle; setsid -f hypridle")
+
+
 def check_live(r: Report) -> None:
     r.section("Running session")
     if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
@@ -316,6 +346,7 @@ def check_live(r: Report) -> None:
                 hint = ("start it now with: quickshell -c whiteout &   (it starts at login)" if proc == "quickshell"
                         else "it starts at login; see docs/troubleshooting.md")
                 r.warn(f"{proc} is not running", hint)
+        check_lock(r)
         if shutil.which("kwalletd6") and subprocess.run(["pgrep", "-x", "kwalletd6"],
                                                        stdout=subprocess.DEVNULL).returncode != 0:
             r.warn("kwalletd6 is not running", "browsers may ask for a password; see docs/troubleshooting.md")
