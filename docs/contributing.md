@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Contribute
 
@@ -13,20 +13,26 @@
 
 ```
 whiteout/
-├── bin/            whiteout-theme, whiteout-wallpaper, whiteout-screenshot, whiteout-clipboard
+├── install.sh          entry point of the installer
+├── lib/                installer helpers (messages, dnf, files that back up and record changes)
+├── installer/          vars.sh, steps/ (one file per step), uninstall.sh, audit.py
+├── packages/           copr.list, fedora.list, optional.list
+├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp
 ├── themes/
-│   ├── white.json  palette for white mode
-│   ├── black.json  palette for black mode
-│   ├── targets.json  where each template is written
-│   └── templates/  *.tpl files rendered with the palette
+│   ├── white.json      palette for white mode
+│   ├── black.json      palette for black mode
+│   ├── targets.json    where each template is written
+│   └── templates/      *.tpl files rendered with the palette
 ├── config/
-│   ├── hypr/       hyprland.lua, modules/, hypridle.conf, hyprpaper.conf
-│   └── systemd/user/  whiteout-session.target
-├── wallpapers/     default wallpapers
-└── docs/           these pages
+│   ├── hypr/           hyprland.lua, modules/, hypridle.conf, hyprpaper.conf
+│   ├── quickshell/whiteout/   the bar and notification popups (QML)
+│   └── systemd/user/   whiteout-session.target
+├── assets/fonts/       fonts we ship, with their licenses
+├── wallpapers/         default wallpapers
+└── docs/               these pages
 ```
 
-The four commands in `bin/` are plain Python 3 scripts that use only the standard library.
+The commands in `bin/` are plain Python 3 or shell scripts and use only what Fedora ships. The installer is documented in `installer/README.md`.
 
 ## The Lua config in two minutes
 
@@ -37,7 +43,7 @@ Hyprland 0.57 is configured in Lua. If you know the old `.conf` format, the idea
 | Comment | `# text` | `-- text` |
 | A setting | `border_size = 1` | `hl.config({ general = { border_size = 1 } })` |
 | A keybind | `bind = SUPER, Q, exec, kitty` | `hl.bind("SUPER + Q", hl.dsp.exec_cmd("kitty"))` |
-| Run at start | `exec-once = mako` | `hl.on("hyprland.start", function() hl.exec_cmd("mako") end)` |
+| Run at start | `exec-once = hypridle` | `hl.on("hyprland.start", function() hl.exec_cmd("hypridle") end)` |
 | A variable | `$term = kitty` | `local term = "kitty"` |
 | Join text | n/a | `"a" .. "b"` |
 | Split a config | `source = file` | `require("modules/file")` |
@@ -58,13 +64,23 @@ end
 ```bash
 whiteout-theme check                  # palettes and templates
 whiteout-wallpaper check              # wallpaper folder and tools
-python3 -c "import ast,sys; [ast.parse(open(f).read()) for f in sys.argv[1:]]" bin/whiteout-*
+python3 -I installer/audit.py         # every command the repo runs is in packages/*.list
+shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh
+bash install.sh --dry-run             # see what the installer would do
+whiteout-doctor                       # check an existing install
 ```
 
-Then try it by hand: switch both modes twice, pick a wallpaper, lock and unlock, take each kind of screenshot. If you changed a Lua file, `hyprctl reload` shows any error as a bar at the top of the screen.
+Then try it by hand: switch both modes twice, pick a wallpaper, lock and unlock, take each kind of screenshot, send a test notification and open every dropdown in the bar. If you changed a Lua file, `hyprctl reload` shows any error as a bar at the top of the screen. If you changed the bar, start it in a terminal with `quickshell -c whiteout` and read the log: any `TypeError` or `ReferenceError` is a bug.
 
 > [!TIP]
 > Test installer or system changes in a Fedora virtual machine, not on the computer you use every day.
+
+### Quickshell rules we learned the hard way
+
+- Singletons (`pragma Singleton`) expose properties only. Do not call functions on a singleton from another file; they failed at runtime.
+- Draw icons by name through `Icon.qml`.
+- Read enum values through a property on the component, or use the number. Some enum names do not resolve in Quickshell 0.3 (`ConnectionState` does not).
+- Test with the real `quickshell -c whiteout` log. A fake test setup passes things the real one rejects.
 
 ## Commit style
 
@@ -87,7 +103,9 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 
 ## Pull request checklist
 
-- [ ] `whiteout-theme check` passes
+- [ ] `whiteout-theme check` and `python3 -I installer/audit.py` pass
+- [ ] `quickshell -c whiteout` prints no `TypeError` or `ReferenceError`
+- [ ] A new program is added to `packages/*.list`
 - [ ] Works in both white and black mode
 - [ ] No hard-coded home folder (use `$HOME`)
 - [ ] Docs updated if behavior or a key changed
@@ -95,17 +113,18 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 
 ## Roadmap
 
-**Next**
-- [ ] Quickshell shell: bar, launcher, volume and brightness popups, control center, notification center
-- [ ] GTK, Qt, icon, cursor and font theming
-- [ ] Real wallpapers, screenshots, and a license
+**Done**
+- [x] Theme engine, Hyprland config in modules, wallpaper picker, screenshots, clipboard, lock screen and idle
+- [x] Installer with dry-run, backups, an install record, `--uninstall`, and `whiteout-doctor`
+- [x] Bar: apps menu, workspaces, clock, tray, processor chip, Wi-Fi, Bluetooth, sound, battery with brightness, theme toggle, notification center
+- [x] Glass for the bar, kitty and chosen apps; one window alone has no gaps or border
 
-**Installer** (`install.sh`)
-- [ ] Safe to run twice (idempotent)
-- [ ] `--dry-run`, `--yes`, `--minimal`, `--config-only`, `--no-packages`, `--uninstall`
-- [ ] Timestamped backups with a manifest, so an uninstall can restore them
-- [ ] Preflight checks: not root, supported Fedora, COPR build exists before enabling it
-- [ ] `whiteout-doctor` to check an existing install
+**Next**
+- [ ] Bar: clock calendar, on-screen volume and brightness display, launcher styling
+- [ ] Lock screen polish
+- [ ] GTK, Qt, icon, cursor and font theming (including a glass top bar for apps)
+- [ ] Real wallpapers, screenshots, and a license
+- [ ] A way to keep your own edits to `~/.config/hypr` across updates
 - [ ] CI: shellcheck, qmllint, a container dry run
 
 ---

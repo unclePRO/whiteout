@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Help
 
@@ -29,7 +29,39 @@ Press `Ctrl` + `Alt` + `F3`, log in, run `pkill -USR1 hyprlock`, then switch bac
 
 ## `whiteout-theme: command not found`
 
-`~/.local/bin` is not on your path, or the install step was skipped. Run `ls ~/.local/bin/whiteout-*`. If the files exist, log out and back in; if not, repeat step 5 of [Install](installation.md).
+`~/.local/bin` is not on your path, or the install was skipped. Run `ls ~/.local/bin/whiteout-*`. If the files exist, log out and back in; if not, run `bash install.sh --only commands`.
+
+## Check everything at once
+
+```bash
+whiteout-doctor            # full report
+whiteout-doctor --brief    # only problems and a summary
+```
+
+It checks the Fedora version, packages, commands, config files, the running services and the theme, and says what to fix.
+
+## The bar is missing, or an icon is blank
+
+Start the bar in a terminal to see what it complains about:
+
+```bash
+pkill quickshell; quickshell -c whiteout
+```
+
+(To read the log of a bar that is already running, use `quickshell log -c whiteout`.)
+
+| You see | What it means and what to do |
+| --- | --- |
+| Nothing starts, `no such config` | The bar is not installed. Run `bash install.sh --only config` |
+| `TypeError` or `ReferenceError` in the log | A bug. Please [report it](#reporting-a-problem) with those lines |
+| A warning about Qt 6.11.2 and 6.11.3 | The COPR's Quickshell was built against a slightly different Qt. Run `sudo dnf upgrade --refresh quickshell`. Usually harmless |
+| Warnings about `implicitWidth ... overrides a member` | Cosmetic, from Quickshell itself. Ignore |
+| No Bluetooth, battery or brightness icon | Hidden on purpose when there is no Bluetooth adapter, battery or backlight |
+| The processor chip never changes color | The temperature sensor was not found. Run `cat $(~/.local/bin/whiteout-cpu-temp)`; if that prints nothing, report your `cat /sys/class/hwmon/hwmon*/name` |
+| The bar is solid in white mode | Hyprland's blur is off, or the layer rule did not load. Run `hyprctl reload` |
+| A tray app has a letter instead of an icon | The app's icon could not be loaded. The app still works |
+
+Quickshell restarts at login. To restart it by hand: `pkill quickshell; quickshell -c whiteout &`.
 
 ## No sound
 
@@ -96,15 +128,21 @@ systemctl --user start whiteout-session.target
 
 Also make sure `xdg-desktop-portal-hyprland` and `xdg-desktop-portal-gtk` are installed.
 
-## Notifications look wrong, or mako will not start
+## Notifications do not appear
 
-If you see a big window instead of small cards, or mako prints `Failed to acquire service name`, another program already owns notifications. Find it:
+The bar shows notifications, and only one program can own them at a time. Find out who does:
 
 ```bash
 busctl --user status org.freedesktop.Notifications | grep -E "^(PID|Comm)"
 ```
 
-If it is `mako`, it is already running and fine. If it is something else, stop that program (or stop it from starting under Hyprland), then run `mako &`.
+| It says | Do this |
+| --- | --- |
+| `quickshell` | The bar owns them, which is right. Check that the bar is running and do-not-disturb is off (the bell icon has a slash when it is on) |
+| `mako`, `dunst`, `plasma` or anything else | Stop that program, and stop it from starting under Hyprland. For mako: `pkill mako`, then `sudo dnf remove mako` and delete `~/.config/mako` |
+| Nothing | The bar is not running. Start it (see above) |
+
+Then test with `notify-send "Hello" "test"`.
 
 ## The Hyprland mascot flashes during a mode switch
 

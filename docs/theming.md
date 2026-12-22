@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Theming
 
@@ -33,7 +33,7 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 ## What a switch does
 
 1. Writes the generated config files (table below).
-2. Reloads the terminal (kitty), Hyprland, and the notification daemon (mako).
+2. Reloads the terminal (kitty), Hyprland and the bar (the bar watches its color file and recolors itself).
 3. Applies the wallpaper saved for the new mode.
 4. Tells GTK apps whether to use light or dark (`prefer-light` or `prefer-dark`).
 
@@ -44,7 +44,7 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 | `kitty-colors.conf.tpl` | `~/.local/state/whiteout/kitty-colors.conf` |
 | `whiteout-colors.lua.tpl` | `~/.config/hypr/whiteout-colors.lua` |
 | `hyprlock-config.tpl` | `~/.config/hypr/hyprlock.conf` |
-| `mako-config.tpl` | `~/.config/mako/config` |
+| `quickshell-colors.json.tpl` | `~/.local/state/whiteout/quickshell-colors.json` (the bar reads this) |
 
 The destinations are listed in `themes/targets.json`. A template that is not listed there is written to `~/.local/state/whiteout/`.
 
@@ -69,7 +69,16 @@ Both palettes have the same keys, so every color exists in both modes. White-mod
 | `warning` | ![#8F5600](https://img.shields.io/badge/%20%20%20%20%20-8F5600?style=flat-square) `#8F5600` | ![#FFB020](https://img.shields.io/badge/%20%20%20%20%20-FFB020?style=flat-square) `#FFB020` | Caution states |
 | `danger` | ![#C0392B](https://img.shields.io/badge/%20%20%20%20%20-C0392B?style=flat-square) `#C0392B` | ![#FF5252](https://img.shields.io/badge/%20%20%20%20%20-FF5252?style=flat-square) `#FF5252` | Errors and urgent notifications |
 
-Each palette also has a `terminal` block with the 16 terminal colors (`color0` to `color15`) and a `meta` block (name, light or dark, the GTK color scheme). Open `themes/white.json` to see the full file.
+Each palette also has these blocks. Open `themes/white.json` to see the full file.
+
+| Block | Holds |
+| --- | --- |
+| `terminal` | The 16 terminal colors (`color0` to `color15`) |
+| `meta` | Name, light or dark, the GTK color scheme |
+| `shell` | The bar: `barOpacity`, `shadowColor`, `shadowOpacity`, `edgeColor`, `edgeOpacity` |
+| `glass` | `terminalOpacity`, how see-through kitty is |
+
+To make the bar more or less see-through, change `barOpacity` in `shell`. White mode uses about 0.72 so the blur shows; black mode is 1.0, which is solid.
 
 > [!NOTE]
 > The `cursor` name in `meta` is recorded but not applied yet. GTK, Qt, icon and cursor theming are *planned*.
@@ -110,8 +119,8 @@ An unknown key stops the render with a clear message instead of writing a broken
 
 ## Quickshell
 
-The script also writes `~/.local/state/whiteout/theme.json` and a `current` file. The Quickshell shell, once built, will watch these to recolor itself on a switch. *Planned.*
+Along with the config files, a switch writes `~/.local/state/whiteout/quickshell-colors.json` (colors, mode, the `shell` and `glass` values). The bar watches that file and recolors itself instantly, without restarting. `Theme.qml` lists the colors the bar uses, named like the palette keys. To use a new palette color in the bar, add a property for it there.
 
 ---
 
-<p align="center"><sub>← <a href="keybinds.md">Keys</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="wallpapers.md">Wallpapers</a> →</sub></p>
+<p align="center"><sub>← <a href="bar.md">Bar</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="wallpapers.md">Wallpapers</a> →</sub></p>

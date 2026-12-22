@@ -3,127 +3,90 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Install
 
-*Set up Whiteout on Fedora 44 or 45, step by step.*
-
-> [!NOTE]
-> The one-command installer is not written yet. These are the manual steps, and they are the same steps the installer will automate.
+*Set up Whiteout on Fedora 44 or 45 with one command.*
 
 ## Requirements
 
 | | |
 | --- | --- |
 | OS | Fedora 44 or 45 |
-| Compositor | Hyprland 0.57 or newer, from the `nett00n/hyprland` COPR |
+| Compositor | Hyprland 0.57 or newer, from the `nett00n/hyprland` COPR (the installer enables it for you) |
 | Login | Any login manager that lists a Hyprland session. Do not use auto-login (see [Help](troubleshooting.md#kwallet-asks-for-a-password-at-every-login)). |
 | Config format | Hyprland 0.57 reads only `hyprland.lua`. It no longer reads `hyprland.conf`. |
 
 > [!WARNING]
-> Back up `~/.config/hypr` before you start (step 5 does it). If you can, try the setup in a Fedora virtual machine first, not on the computer you rely on.
+> If you can, try Whiteout in a Fedora virtual machine first, not on the computer you rely on. The installer backs up what it replaces, but a VM costs nothing.
 
-## Steps
-
-**1. Check your Fedora version**
-
-```bash
-cat /etc/fedora-release
-```
-
-**2. Enable the Hyprland COPR**
-
-```bash
-sudo dnf -y copr enable nett00n/hyprland
-```
-
-The `-y` answers the two confirmation prompts the COPR asks.
-
-**3. Install the packages**
-
-```bash
-sudo dnf install hyprland hyprlock hypridle hyprpaper hyprpolkitagent \
-  xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
-  kitty fuzzel mako grim slurp satty cliphist wl-clipboard \
-  brightnessctl playerctl
-```
-
-For the wallpaper picker you also need a file chooser: `zenity`, or `kdialog` (already there on KDE).
-
-```bash
-sudo dnf install zenity
-```
-
-If dnf says one package is not found, install the rest and open an issue so the list can be fixed.
-
-**4. Get Whiteout**
+## Install
 
 ```bash
 git clone https://github.com/unclepro/whiteout.git
 cd whiteout
+bash install.sh --dry-run    # shows what would happen, changes nothing
+bash install.sh              # installs; asks before using sudo
 ```
 
-**5. Install the commands**
+Always start it with `bash`. If the repository sits on a partition shared with Windows, the executable bit is lost and `./install.sh` fails.
 
-This creates four small commands in `~/.local/bin`: `whiteout-theme`, `whiteout-wallpaper`, `whiteout-screenshot` and `whiteout-clipboard`.
-
-```bash
-mkdir -p ~/.local/bin
-for s in whiteout-theme whiteout-wallpaper whiteout-screenshot whiteout-clipboard; do
-  printf '#!/bin/sh\nexec python3 "%s/bin/%s" "$@"\n' "$PWD" "$s" > ~/.local/bin/$s
-  chmod +x ~/.local/bin/$s
-done
-```
-
-**6. Copy the configuration**
+When it finishes, log out, choose **Hyprland** on the login screen, and sign in with your password. Then check that everything is in place:
 
 ```bash
-[ -d ~/.config/hypr ] && cp -a ~/.config/hypr ~/.config/hypr.bak
-mkdir -p ~/.config/hypr ~/.config/systemd/user
-cp -r config/hypr/. ~/.config/hypr/
-cp config/systemd/user/whiteout-session.target ~/.config/systemd/user/
-systemctl --user daemon-reload
-```
-
-**7. Connect your terminal to the theme**
-
-```bash
-mkdir -p ~/.config/kitty
-echo "include $HOME/.local/state/whiteout/kitty-colors.conf" >> ~/.config/kitty/kitty.conf
-```
-
-**8. Pick a mode**
-
-```bash
-whiteout-theme black    # or: whiteout-theme white
-```
-
-This writes the color files for Hyprland, the lock screen, notifications and the terminal. Do it before the first login so Hyprland starts with the right colors.
-
-**9. Log in to Hyprland**
-
-Log out, choose **Hyprland** on the login screen, and sign in with your password. On the first start Whiteout copies the default wallpapers into `~/Pictures/Wallpapers`.
-
-**10. Check that everything is in place**
-
-```bash
-whiteout-theme check
-whiteout-wallpaper check
+whiteout-doctor
 ```
 
 > [!TIP]
 > If something looks wrong, open [Help](troubleshooting.md) before changing anything. Most first-run problems are covered there.
 
+## What the installer does
+
+It runs these steps in order. Each one is safe to run again.
+
+| Step | What it does |
+| --- | --- |
+| `preflight` | Checks your Fedora version, Python, the COPR and which packages are missing |
+| `packages` | Enables the COPR and installs the packages (asks first) |
+| `commands` | Installs the `whiteout-*` commands into `~/.local/bin` |
+| `wallpapers` | Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and adds the default wallpapers |
+| `fonts` | Installs the bar's number font for you |
+| `config` | Copies the Hyprland and Quickshell configuration |
+| `session` | Installs the systemd target that the desktop portals need |
+| `terminal` | Makes kitty read the theme colors |
+| `theme` | Renders the colors for the first time |
+| `settings` | Sets the cursor size for GTK apps |
+| `browsers` | Keeps Chromium browsers logged in if you come from KDE |
+| `finish` | Runs `whiteout-doctor` and shows what to do next |
+
+## Options
+
+| Option | Meaning |
+| --- | --- |
+| `-n`, `--dry-run` | Show what would happen; change nothing |
+| `-y`, `--yes` | Do not ask questions (answers yes) |
+| `--mode white` or `--mode black` | Start in this mode (default: keep the current one) |
+| `--minimal` | Skip the optional packages (the file manager and the volume mixer) |
+| `--no-packages` | Do not install packages; no sudo needed |
+| `--config-only` | Only copy files: no packages, desktop settings or browser changes |
+| `--skip LIST` | Skip steps, for example `--skip browsers,settings` |
+| `--only LIST` | Run only these steps, for example `--only config,theme` |
+| `--dev` | Run the commands straight from the repository folder (for development) |
+| `--force` | Try a Fedora version that is not supported |
+| `--uninstall` | Remove what was installed and restore your files |
+
 ## What Whiteout puts on your system
 
 | Where | What |
 | --- | --- |
-| `~/.config/hypr/` | `hyprland.lua`, `modules/`, `hypridle.conf`, `hyprpaper.conf`, plus generated `whiteout-colors.lua` and `hyprlock.conf` |
-| `~/.config/mako/config` | Generated notification theme |
-| `~/.config/systemd/user/whiteout-session.target` | Session target that the desktop portals need |
-| `~/.local/bin/` | The four `whiteout-*` commands |
-| `~/.local/state/whiteout/` | Current mode, `theme.json`, the terminal colors, the wallpaper chosen for each mode |
+| `~/.config/hypr/` | `hyprland.lua`, `modules/`, `hypridle.conf`, `hyprpaper.conf`, plus the generated `whiteout-colors.lua` and `hyprlock.conf` |
+| `~/.config/quickshell/whiteout/` | The bar and the notification popups |
+| `~/.config/systemd/user/whiteout-session.target` | The session target that the desktop portals need |
+| `~/.local/bin/` | The `whiteout-*` commands |
+| `~/.local/share/whiteout/` | The scripts and themes the commands run from |
+| `~/.local/share/fonts/whiteout/` | The bar's number font |
+| `~/.local/state/whiteout/` | The current mode, the generated colors, your wallpaper for each mode, the install record and backups |
 | `~/Pictures/Wallpapers/` | Your wallpapers |
 | `~/Pictures/Screenshots/` | Your screenshots |
 
@@ -132,24 +95,35 @@ whiteout-wallpaper check
 ```bash
 cd whiteout
 git pull
-cp -r config/hypr/. ~/.config/hypr/
-whiteout-theme render
-hyprctl reload
+bash install.sh
 ```
 
-> [!WARNING]
-> The copy step overwrites the files from `config/hypr/` in `~/.config/hypr/`. If you changed one of them, copy your change aside first.
+Before the installer replaces a file you edited, it saves your version under `~/.local/state/whiteout/backups/`. Your changes are never lost, but they are not kept in place either, so copy them back or keep your edits in the repository.
 
 ## Undo
 
 ```bash
-rm -rf ~/.config/hypr && mv ~/.config/hypr.bak ~/.config/hypr
-rm -f ~/.config/mako/config ~/.config/systemd/user/whiteout-session.target
-rm -f ~/.local/bin/whiteout-*
-rm -rf ~/.local/state/whiteout
+bash install.sh --uninstall
 ```
 
-Remove the `include` line from `~/.config/kitty/kitty.conf` too. Your wallpapers and screenshots stay where they are.
+This removes what the installer created, restores the files it replaced, and puts the desktop settings back. It never removes packages. It prints the `sudo dnf remove ...` command instead, so you decide. Your wallpapers and screenshots stay where they are. It is safe to run again if it was interrupted.
+
+## Packages
+
+The installer reads the lists in `packages/`:
+
+| List | Contents |
+| --- | --- |
+| `copr.list` | Hyprland, hyprlock, hypridle, hyprpaper, the polkit agent, the portal, satty and Quickshell, from the COPR |
+| `fedora.list` | kitty, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
+| `optional.list` | The file manager (Dolphin) and the volume mixer (pavucontrol). Skipped with `--minimal` |
+
+> [!NOTE]
+> `power-profiles-daemon` is not installed, because Fedora's own `tuned-ppd` replaces it. The bar's battery menu hides the power-mode buttons when no power-profile service is running.
+
+## Not on Fedora 44 or 45?
+
+The installer stops and tells you. `--force` tries anyway, but the COPR may not have builds for your version, and nothing is promised.
 
 ---
 

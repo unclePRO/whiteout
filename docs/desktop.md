@@ -3,13 +3,13 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Desktop
 
-*Lock screen, idle, notifications, clipboard, monitors, cursor, and the look.*
+*Lock screen, idle, notifications, clipboard, glass, monitors, cursor, and the look.*
 
-All of these live in `config/hypr/` in the repository. After editing, copy the file to `~/.config/hypr/` and run `hyprctl reload`.
+Most of these live in `config/hypr/` in the repository. After editing, run `bash install.sh --only config` to copy the files, then `hyprctl reload`.
 
 ## Lock screen
 
@@ -47,16 +47,14 @@ The screen also locks before the computer suspends.
 
 ## Notifications
 
-**mako** shows notifications as small cards in the top-right corner. They disappear after 5 seconds; urgent ones have a red border and stay until you dismiss them. The colors follow the current mode.
+The [bar](bar.md#notifications) shows notifications. Popups appear in the top-right corner and hide after about 6 seconds; urgent ones have a red border and stay until you close them. The bell on the bar keeps the history and has do-not-disturb. Colors follow the current mode.
 
 ```bash
 notify-send "Hello" "A test notification"
 notify-send -u critical "Urgent" "Stays until dismissed"
-makoctl dismiss -a        # dismiss everything
-makoctl reload            # re-read the config
 ```
 
-The style is `themes/templates/mako-config.tpl`. Only one program can show notifications at a time. If something else already does, see [Help](troubleshooting.md#notifications-look-wrong-or-mako-will-not-start).
+Only one program can show notifications at a time. If another one (mako, dunst, the KDE notification service) is running, the bar's popups will not appear. See [Help](troubleshooting.md#notifications-do-not-appear).
 
 ## Clipboard history
 
@@ -77,6 +75,35 @@ Two small services run in the background so ordinary apps work:
 - **xdg-desktop-portal** (with the Hyprland and GTK backends) provides file pickers and screen sharing.
 
 Portals need systemd's `graphical-session.target`, which Hyprland does not start by itself. Whiteout starts it through `whiteout-session.target` at login. See [Help](troubleshooting.md#file-pickers-or-screen-sharing-do-not-work) if the pickers do not appear.
+
+## Glass
+
+The frosted look comes from Hyprland blurring whatever is behind a see-through window.
+
+| What | How it is made see-through | Where to change it |
+| --- | --- | --- |
+| The bar | Drawn translucent in white mode, solid in black mode | `shell.barOpacity` in the palettes |
+| Notification popups | Translucent cards | `rules.lua` (layer rule) |
+| kitty | Terminal opacity | `glass.terminalOpacity` in the palettes (0.55 in white mode) |
+| Other apps | A window rule per app | The `glass_apps` list in `config/hypr/modules/rules.lua` |
+
+To make another app glassy, add its class to `glass_apps`. Find the class while the app is open:
+
+```bash
+hyprctl clients | grep class
+```
+
+```lua
+local glass_apps = {
+    ["org.kde.dolphin"] = 0.88,   -- 88% opaque, the rest shows blurred glass
+    ["pavucontrol"]     = 0.88,
+}
+```
+
+> [!WARNING]
+> Do not add browsers or video players. Their pages would turn see-through too.
+
+The blur itself (`size`, `passes`, `noise`, `contrast`) is in `config/hypr/modules/look.lua`. More passes and a larger size look softer but cost more graphics power. Hyprland 0.57 also has other blur looks; the `variant` line in `look.lua` lists them.
 
 ## Monitors
 
@@ -117,6 +144,10 @@ Apps that are already open keep the old size until restarted.
 | `shadow` | range 8 | Soft shadow behind windows |
 
 For a bolder look, raise `border_size` to 2 and `rounding` to 10. The border colors come from the theme, so they follow the mode.
+
+**One window alone.** When a workspace has a single tiled window, it fills the screen with no gaps, border or rounded corners. As soon as a second window opens, they come back. Floating windows are not affected. The rules are in `rules.lua`.
+
+**Animations.** `config/hypr/modules/animations.lua` has one number at the top, `SPEED`, that scales every animation. `1.0` is the default; `0.5` is twice as fast, `2.0` twice as slow.
 
 ---
 
