@@ -1,0 +1,940 @@
+#!/usr/bin/env python3
+"""whiteout-ice: a different cracked-ice picture for every terminal, drawn on your machine.
+
+  whiteout-ice render --mode white --out ice.png   draw one picture (the same --seed always gives the same cracks)
+  whiteout-ice sync                                point every open terminal at the right picture (mode, battery saver)
+  whiteout-ice fill                                draw the next pictures ahead of time, quietly in the background
+  whiteout-ice terminal [kitty options]            open kitty with its own picture (what whiteout-terminal runs)
+  whiteout-ice status                              what it is doing right now
+
+How it works: kitty draws one picture under the text. whiteout-terminal gives every new terminal a picture nobody
+has had before (cracks at the corners and sides, a clear middle so the text stays readable). The pictures are drawn
+ahead of time in the background at the lowest priority, so opening a terminal never waits for them. In the battery
+saver power mode there are no pictures at all, only kitty's plain blur. Everything is drawn with Pillow
+(python3-pillow); without it the terminals use the stored pictures in assets/glass instead.
+
+Colors and strength come from the "ice" part of the palette (themes/white.json, themes/black.json):
+  "glass": { ..., "ice": { "crack", "glow", "shade", "frost", "tint": colors,
+                           "strength": 0.2 .. 1.5   how strong the cracks are (lower = quieter),
+                           "plates": 0 .. 4         how visible the lighter and darker pieces of ice are } }
+"""
+import argparse
+import fcntl
+import json
+import math
+import os
+import random
+import re
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+from stat import S_ISDIR
+
+MODES = ("white", "black")
+SIZE = (1700, 1500)       # the picture is stretched to the terminal window, so it is nearly square
+POOL_TARGET = 3           # pictures kept ready for the next terminals (each one has a white and a black version)
+
+# What the ice looks like when the palette says nothing. Colors are #RRGGBB.
+DEFAULT_ICE = {
+    "white": {"crack": "#FFFFFF", "glow": "#86BFEF", "shade": "#18527F", "frost": "#E4F2FF", "tint": "#BCDDF7", "spec": "#FFFFFF", "strength": 1.15, "plates": 0.7, "sheen": 1.0},
+    "black": {"crack": "#9FC9D6", "glow": "#2A9D8F", "shade": "#000000", "frost": "#6FA8B8", "tint": "#0B2A16", "spec": "#E8FFF2", "strength": 0.5, "plates": 1.1, "sheen": 0.6},
+}
+
+
+# ------------------------------------------------------------------------------------------------ places
+
+def home() -> Path:
+    return Path(os.environ.get("HOME") or Path.home())
+
+
+def repo_root() -> Path:
+    return Path(os.environ.get("WHITEOUT_HOME") or Path(__file__).resolve().parent.parent)
+
+
+def state_dir() -> Path:
+    return Path(os.environ.get("XDG_STATE_HOME") or home() / ".local" / "state") / "whiteout"
+
+
+def cache_dir() -> Path:
+    return Path(os.environ.get("XDG_CACHE_HOME") or home() / ".cache") / "whiteout" / "ice"
+
+
+def runtime_dir() -> Path:
+    base = os.environ.get("XDG_RUNTIME_DIR")
+    path = Path(base) / "whiteout" if base else Path(f"/tmp/whiteout-{os.getuid()}")
+    path.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = path.lstat()
+    if not S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        # kitty reads its settings from the files in here, so only a folder that is yours and private can be trusted
+        raise PermissionError(f"{path} is not a private folder of yours")
+    return path
+
+
+def current_mode() -> str:
+    try:
+        mode = (state_dir() / "current").read_text().strip()
+    except OSError:
+        return "black"
+    return mode if mode in MODES else "black"
+
+
+def load_palette(mode: str) -> dict:
+    with open(repo_root() / "themes" / f"{mode}.json") as fh:
+        return json.load(fh)
+
+
+def ice_style(mode: str, palette: dict = None) -> dict:
+    """The colors and strength for one mode: the palette's "glass.ice", with the defaults filling any gaps."""
+    style = dict(DEFAULT_ICE[mode])
+    try:
+        palette = palette or load_palette(mode)
+        style.update(palette.get("glass", {}).get("ice", {}))
+    except (OSError, ValueError):
+        pass
+    return style
+
+
+# ------------------------------------------------------------------------------------------------ the cracks
+
+LEVEL_WIDTH = (5, 4, 3, 2)           # line width in 2x pixels: main cracks, branches, fine cracks, hairlines
+LEVEL_VALUE = (255, 232, 205, 160)   # how bright each kind is drawn (0..255)
+WOBBLE = (0.05, 0.07, 0.09, 0.12)    # gentle bend at each step (radians)
+KINK = (0.11, 0.15, 0.17, 0.12)      # chance of a sharp, angular bend at a step
+FORK = (0.07, 0.06, 0.0, 0.0)        # chance of a Y-branch at a step (long cracks only)
+STEP = (34, 25, 17, 11)              # length of one step in px (at 1500 px)
+
+
+class Cracks:
+    """All the cracks of one picture, as lists of points. Built from a seed, so a seed always gives the same picture."""
+
+    def __init__(self, width: int, height: int, rnd: random.Random):
+        self.W, self.H, self.rnd = width, height, rnd
+        self.m = min(width, height)
+        self.u = self.m / 1500.0
+        self.by_level = [[], [], [], []]
+        self.cells = []     # (corner points, -1..1): a little lighter or darker plate of ice
+        self.sparks = []    # (x, y, size): a tiny glint where cracks cross
+        self.grid = {}      # every crack segment by place, so a new fine crack can stop where it meets an old one
+
+    def edge_dist(self, x: float, y: float) -> float:
+        return min(x, self.W - x, y, self.H - y)
+
+    def grow(self, x: float, y: float, angle: float, length: float, level: int) -> list:
+        """One crack: it walks, bends a little, sometimes breaks off at an angle, sometimes forks. Returns its points."""
+        rnd, u = self.rnd, self.u
+        pts = [(x, y)]
+        walked = 0.0
+        while walked < length:
+            angle += rnd.gauss(0, WOBBLE[level])
+            if rnd.random() < KINK[level]:
+                angle += rnd.choice((-1, 1)) * rnd.uniform(0.25, 0.75)
+            step = STEP[level] * u * rnd.uniform(0.6, 1.4)
+            x += math.cos(angle) * step
+            y += math.sin(angle) * step
+            walked += step
+            pts.append((x, y))
+            if level < 3 and rnd.random() < FORK[level]:
+                self.grow(x, y, angle + rnd.choice((-1, 1)) * rnd.uniform(0.35, 1.05),
+                          (length - walked) * rnd.uniform(0.3, 0.7) + 40 * u, level + 1)
+            if x < -60 or y < -60 or x > self.W + 60 or y > self.H + 60:
+                break
+            if self.edge_dist(x, y) > 0.30 * self.m and rnd.random() < 0.4:
+                break  # the middle of the glass stays clear
+        self.by_level[level].append(pts)
+        return pts
+
+    CELL = 64
+
+    def register(self, pts: list) -> None:
+        for p, q in zip(pts, pts[1:]):
+            for ix in range(int(min(p[0], q[0]) // self.CELL), int(max(p[0], q[0]) // self.CELL) + 1):
+                for iy in range(int(min(p[1], q[1]) // self.CELL), int(max(p[1], q[1]) // self.CELL) + 1):
+                    self.grid.setdefault((ix, iy), []).append((p, q))
+
+    def meets(self, p: tuple, q: tuple):
+        """Where the segment p-q first crosses a crack that is already there, or None."""
+        rx, ry = q[0] - p[0], q[1] - p[1]
+        best = 2.0
+        seen = set()
+        for ix in range(int(min(p[0], q[0]) // self.CELL), int(max(p[0], q[0]) // self.CELL) + 1):
+            for iy in range(int(min(p[1], q[1]) // self.CELL), int(max(p[1], q[1]) // self.CELL) + 1):
+                for seg in self.grid.get((ix, iy), ()):
+                    if id(seg) in seen:
+                        continue
+                    seen.add(id(seg))
+                    (ax, ay), (bx, by) = seg
+                    sx, sy = bx - ax, by - ay
+                    den = rx * sy - ry * sx
+                    if abs(den) < 1e-9:
+                        continue
+                    t = ((ax - p[0]) * sy - (ay - p[1]) * sx) / den
+                    w = ((ax - p[0]) * ry - (ay - p[1]) * rx) / den
+                    if 0.04 < t < best and 0.0 <= w <= 1.0:
+                        best = t
+        return None if best >= 2.0 else (p[0] + rx * best, p[1] + ry * best)
+
+    def grow_fine(self, x: float, y: float, angle: float, length: float, level: int) -> None:
+        """A fine crack that grows from an older one and stops where it meets another: this is what makes the
+        cracks join up into small plates instead of hanging loose."""
+        rnd, u = self.rnd, self.u
+        pts = [(x, y)]
+        walked = 0.0
+        while walked < length:
+            angle += rnd.gauss(0, WOBBLE[level])
+            if rnd.random() < KINK[level]:
+                angle += rnd.choice((-1, 1)) * rnd.uniform(0.25, 0.7)
+            step = STEP[level] * u * rnd.uniform(0.6, 1.4)
+            nxt = (pts[-1][0] + math.cos(angle) * step, pts[-1][1] + math.sin(angle) * step)
+            cross = self.meets(pts[-1], nxt)
+            if cross:
+                pts.append(cross)
+                break
+            pts.append(nxt)
+            walked += step
+            if nxt[0] < -40 or nxt[1] < -40 or nxt[0] > self.W + 40 or nxt[1] > self.H + 40:
+                break
+        if len(pts) >= 2 and math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1]) > 7 * u:
+            self.by_level[level].append(pts)
+            self.register(pts)
+
+    def craze(self, count: int) -> None:
+        """Fine cracks that branch off the main ones, mostly at right angles, thickest near the border."""
+        rnd, u = self.rnd, self.u
+        parents = [pts for level in (0, 1, 2) for pts in self.by_level[level] if len(pts) >= 2]
+        if not parents:
+            return
+        for pts in parents:
+            self.register(pts)
+        for _ in range(count):
+            pts = rnd.choice(parents)
+            i = rnd.randrange(len(pts) - 1)
+            t = rnd.random()
+            x, y = pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * t
+            if rnd.random() > 1 - smooth(0.05 * self.m, 0.34 * self.m, self.edge_dist(x, y)):
+                continue
+            along = math.atan2(pts[i + 1][1] - pts[i][1], pts[i + 1][0] - pts[i][0])
+            turn = rnd.uniform(1.0, 1.95) if rnd.random() < 0.7 else rnd.uniform(0.4, 0.9)
+            self.grow_fine(x, y, along + rnd.choice((-1, 1)) * turn, rnd.uniform(30, 120) * u, 2 if rnd.random() < 0.5 else 3)
+
+    @staticmethod
+    def point_at(pts: list, dist: float):
+        walked = 0.0
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            seg = math.hypot(x1 - x0, y1 - y0)
+            if seg > 0 and walked + seg >= dist:
+                t = (dist - walked) / seg
+                return (x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+            walked += seg
+        return None
+
+    @staticmethod
+    def clip(poly: list, nx: float, ny: float, c: float) -> list:
+        """Keep the part of a convex polygon where nx*x + ny*y <= c."""
+        out = []
+        for i, a in enumerate(poly):
+            b = poly[(i + 1) % len(poly)]
+            da, db = nx * a[0] + ny * a[1] - c, nx * b[0] + ny * b[1] - c
+            if da <= 0:
+                out.append(a)
+            if (da < 0 < db) or (db < 0 < da):
+                t = da / (da - db)
+                out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
+        return out
+
+    @staticmethod
+    def measure(poly: list) -> tuple:
+        """(area, x, y) of the middle of a polygon."""
+        area = gx = gy = 0.0
+        for i, (x0, y0) in enumerate(poly):
+            x1, y1 = poly[(i + 1) % len(poly)]
+            cross = x0 * y1 - x1 * y0
+            area += cross
+            gx += (x0 + x1) * cross
+            gy += (y0 + y1) * cross
+        if abs(area) < 1e-6:
+            return 0.0, poly[0][0], poly[0][1]
+        return abs(area) / 2, gx / (3 * area), gy / (3 * area)
+
+    def crack_path(self, a: tuple, b: tuple) -> list:
+        """A straight crack from a to b, bent a little here and there. The ends stay where they are."""
+        rnd, u = self.rnd, self.u
+        length = math.hypot(b[0] - a[0], b[1] - a[1])
+        parts = max(1, int(length / (44 * u)))
+        nx, ny = (b[1] - a[1]) / (length or 1.0), -(b[0] - a[0]) / (length or 1.0)
+        pts = [a]
+        for i in range(1, parts):
+            t = (i + rnd.uniform(-0.3, 0.3)) / parts
+            off = rnd.gauss(0, 2.4 * u) + (rnd.choice((-1, 1)) * rnd.uniform(4, 9) * u if rnd.random() < 0.18 else 0)
+            pts.append((a[0] + (b[0] - a[0]) * t + nx * off, a[1] + (b[1] - a[1]) * t + ny * off))
+        pts.append(b)
+        return pts
+
+    def shatter(self, cx: float, cy: float, power: float, inward: float, spread: float) -> None:
+        """A hit. The glass around (cx, cy) breaks into plates: tiny ones next to the hit, big ones further away.
+        It is cut again and again by straight cracks, some running out from the hit and some across them."""
+        rnd, u = self.rnd, self.u
+        reach = (130 + 560 * power) * u
+        root = [(cx + reach * math.cos(2 * math.pi * k / 30), cy + reach * math.sin(2 * math.pi * k / 30)) for k in range(30)]
+        for nx, ny, c in ((-1, 0, 0), (1, 0, self.W), (0, -1, 0), (0, 1, self.H)):   # keep what is on the glass
+            root = self.clip(root, nx, ny, c)
+        if len(root) < 3:
+            return
+        stack = [(root, 0)]
+        spokes = 3 + int(5 * power)
+        while stack and len(self.cells) < 1400:
+            poly, depth = stack.pop()
+            area, gx, gy = self.measure(poly)
+            if area < 18 * u * u:
+                continue
+            dist = math.hypot(gx - cx, gy - cy)
+            size = (15 + 0.31 * dist) * u
+            if area < size * size * 1.8 or depth > 11:
+                self.cells.append((poly, rnd.uniform(-1, 1) * rnd.random() ** 1.3))
+                continue
+            if spokes > 0 and depth < 3:
+                spokes -= 1
+                ang, px, py = inward + rnd.uniform(-spread, spread), cx, cy                    # out from the hit
+            elif rnd.random() < 0.34 and dist > 18 * u:
+                rx, ry = gx + rnd.gauss(0, math.sqrt(area) * 0.2), gy + rnd.gauss(0, math.sqrt(area) * 0.2)
+                ang, px, py = math.atan2(ry - cy, rx - cx) + rnd.gauss(0, 0.05), cx, cy        # out from the hit, through here
+            else:
+                px, py = gx + rnd.gauss(0, math.sqrt(area) * 0.16), gy + rnd.gauss(0, math.sqrt(area) * 0.16)
+                ang = math.atan2(gy - cy, gx - cx) + math.pi / 2 + rnd.gauss(0, 0.4)            # across, like a ring
+            nx, ny = -math.sin(ang), math.cos(ang)
+            c = nx * px + ny * py
+            a_side, b_side = self.clip(poly, nx, ny, c), self.clip(poly, -nx, -ny, -c)
+            if len(a_side) < 3 or len(b_side) < 3:
+                self.cells.append((poly, 0.0))
+                continue
+            # the crack itself runs between the two points where the cut meets the polygon
+            ends = [pt for pt in a_side if abs(nx * pt[0] + ny * pt[1] - c) < 1e-6 and pt in b_side]
+            if len(ends) >= 2:
+                a, b = ends[0], ends[-1]
+                level = 0 if depth < 3 else 1 if depth < 6 else 2 if depth < 9 else 3
+                if rnd.random() < (0.97, 0.9, 0.8, 0.62)[level]:
+                    if rnd.random() < 0.3 and level > 0:    # a crack that stops before it gets across
+                        t = rnd.uniform(0.45, 0.9)
+                        if rnd.random() < 0.5:
+                            a, b = b, a
+                        b = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                    self.by_level[level].append(self.crack_path(a, b))
+                    if rnd.random() < 0.05 and depth < 7:
+                        self.sparks.append((a[0], a[1], rnd.uniform(5, 13) * u))
+            stack.append((a_side, depth + 1))
+            stack.append((b_side, depth + 1))
+        # one or two long cracks that run far across the glass
+        if power > 0.5:
+            for _ in range(rnd.choice((1, 1, 2))):
+                self.grow(cx, cy, inward + rnd.uniform(-spread, spread), rnd.uniform(0.5, 0.95) * self.m * 0.8, 0)
+
+
+def pick_hits(rnd: random.Random, width: int, height: int) -> list:
+    """Where the glass was hit: two to four corners and one to three points along the sides. Each is (x, y, power)."""
+    hits = []
+    corners = [(1, 1), (0, 1), (1, 0)]            # the corners away from where the text starts: always hit, in a random order
+    rnd.shuffle(corners)
+    corners = corners[: rnd.choice((2, 3, 3))]
+    if rnd.random() < 0.5:
+        corners.append((0, 0))                    # the text starts here, so this corner is only sometimes hit, and gently
+    for cx, cy in corners:
+        power = rnd.uniform(0.55, 0.9)
+        if (cx, cy) == (0, 0):
+            power = rnd.uniform(0.25, 0.42)
+        hits.append((cx * width + (rnd.uniform(0.004, 0.03) * width) * (1 if cx == 0 else -1),
+                     cy * height + (rnd.uniform(0.004, 0.03) * height) * (1 if cy == 0 else -1), power))
+    for _ in range(rnd.choice((2, 2, 3))):
+        side = rnd.randrange(4)
+        # the text starts at the top left, so the top side is hit only on its right half and the left side on its lower half
+        t = rnd.uniform(0.5, 0.85) if side in (0, 3) else rnd.uniform(0.18, 0.82)
+        power = rnd.uniform(0.30, 0.64)
+        x, y = [(t * width, 0.003 * height), (0.997 * width, t * height), (t * width, 0.997 * height), (0.003 * width, t * height)][side]
+        hits.append((x, y, power))
+    return hits
+
+
+def build_cracks(width: int, height: int, seed: int) -> Cracks:
+    rnd = random.Random(seed)
+    g = Cracks(width, height, rnd)
+    hits = pick_hits(rnd, width, height)
+    for x, y, power in hits:
+        near_x, near_y = x < width * 0.02 or x > width * 0.98, y < height * 0.02 or y > height * 0.98
+        inward = math.atan2(height / 2 - y, width / 2 - x)
+        if near_x and near_y:
+            g.shatter(x, y, power, inward, math.pi / 4 + 0.25)         # a corner: the cracks fan into the glass
+        else:
+            normal = (math.pi / 2 if y < height * 0.02 else -math.pi / 2) if near_y or not near_x else (0.0 if x < width * 0.02 else math.pi)
+            g.shatter(x, y, power, normal, math.pi / 2 - 0.12)         # a side: a half-circle of cracks
+    g.craze(int(1150 * (len(hits) / 6.0) ** 0.8))
+    return g
+
+
+# ------------------------------------------------------------------------------------------------ painting
+
+def hex_rgb(value: str) -> tuple:
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def smooth(edge0: float, edge1: float, x: float) -> float:
+    t = min(max((x - edge0) / (edge1 - edge0), 0.0), 1.0)
+    return t * t * (3 - 2 * t)
+
+
+def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
+    """Draw one picture. Returns a Pillow image (RGBA, see-through in the middle)."""
+    from PIL import Image, ImageChops, ImageDraw, ImageFilter
+
+    style = style or ice_style(mode)
+    W, H = size
+    S = 2
+    strength = float(style.get("strength", 1.0))
+    plates = float(style.get("plates", 1.0))   # how visible the plates of ice are (the lighter and darker pieces)
+    g = build_cracks(W, H, seed)
+    rnd = random.Random(seed ^ 0x5EED)
+
+    def layer(color, mask, alpha):
+        """A flat color that shows through `mask`, at `alpha` (0..1)."""
+        mask = mask.point([min(255, int(v * alpha)) for v in range(256)])
+        flat = Image.new("RGBA", (W, H), hex_rgb(color) + (255,))
+        flat.putalpha(mask)
+        return flat
+
+    def stroke(canvas_size, scale, widths, values, offset=(0.0, 0.0)):
+        img = Image.new("L", canvas_size, 0)
+        d = ImageDraw.Draw(img)
+        for level in (3, 2, 1, 0):
+            if widths[level] <= 0:
+                continue
+            for pts in g.by_level[level]:
+                if len(pts) < 2:
+                    continue
+                xy = [((x + offset[0]) * scale, (y + offset[1]) * scale) for x, y in pts]
+                if len(xy) >= 5:   # the tip of a crack is thinner and fainter than the rest
+                    cut1, cut2 = int(len(xy) * 0.6), int(len(xy) * 0.85)
+                    d.line(xy[: cut1 + 1], fill=values[level], width=widths[level], joint="curve")
+                    d.line(xy[cut1: cut2 + 1], fill=int(values[level] * 0.85), width=max(1, widths[level] - 1), joint="curve")
+                    d.line(xy[cut2:], fill=int(values[level] * 0.6), width=max(1, widths[level] - 2), joint="curve")
+                else:
+                    d.line(xy, fill=values[level], width=widths[level], joint="curve")
+        return img
+
+    # how far each point is from the border, smooth and small: it keeps the middle of the glass clear
+    sw, sh = max(8, W // 12), max(8, H // 12)
+    near = Image.new("L", (sw, sh))
+    frost_near = Image.new("L", (sw, sh))
+    near_px, frost_px = [], []
+    for j in range(sh):
+        for i in range(sw):
+            d = min(i + 0.5, sw - i - 0.5, j + 0.5, sh - j - 0.5) * (W / sw)
+            near_px.append(int(255 * (1 - smooth(0.05 * g.m, 0.32 * g.m, d))))
+            frost_px.append(int(255 * (1 - smooth(0.0, 0.20 * g.m, d)) ** 1.3))
+    near.putdata(near_px)
+    frost_near.putdata(frost_px)
+    near = near.resize((W, H), Image.BICUBIC)
+    frost_near = frost_near.resize((W, H), Image.BICUBIC)
+
+    # --- the layers, each as a mask
+    core = stroke((W * S, H * S), S, LEVEL_WIDTH, LEVEL_VALUE).resize((W, H), Image.BOX)
+    core = ImageChops.multiply(core, near)
+    shade = stroke((W, H), 1, (3, 2, 2, 1), (255, 220, 170, 110), offset=(1.1, 1.5)).filter(ImageFilter.GaussianBlur(1.1))
+    shade = ImageChops.multiply(shade, near)
+    half = stroke((W // 2, H // 2), 0.5, (5, 4, 3, 0), (255, 200, 130, 0)).filter(ImageFilter.GaussianBlur(3.2))
+    glow = ImageChops.multiply(half.resize((W, H), Image.BICUBIC), near)
+
+    plates_light = Image.new("L", (W // 2, H // 2), 0)
+    plates_dark = Image.new("L", (W // 2, H // 2), 0)
+    dl, dd = ImageDraw.Draw(plates_light), ImageDraw.Draw(plates_dark)
+    for pts, val in g.cells:
+        xy = [(x / 2, y / 2) for x, y in pts]
+        (dl if val > 0 else dd).polygon(xy, fill=int(255 * abs(val)))
+    plates_light = ImageChops.multiply(plates_light.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
+    plates_dark = ImageChops.multiply(plates_dark.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
+
+    # frost: a patchy haze along the border
+    nw, nh = W // 8, H // 8
+    haze = random.Random(seed ^ 0xF905)   # (Image.effect_noise cannot be seeded: drawing the haze here keeps "same seed, same picture")
+    noise = Image.frombytes("L", (nw, nh), bytes(min(255, max(0, int(haze.gauss(128, 90)))) for _ in range(nw * nh)))
+    noise = noise.filter(ImageFilter.GaussianBlur(2.0))
+    noise = noise.point([max(0, min(255, int((v - 100) * 2.6))) for v in range(256)]).resize((W, H), Image.BICUBIC)
+    frost = ImageChops.multiply(frost_near, noise)
+
+    # --- the Minecraft-glass frame: a thin bright rim, a fainter line a little inside it, bright corners, two glints
+    frame = Image.new("L", (W * S, H * S), 0)
+    df = ImageDraw.Draw(frame)
+    inset = 14 * g.u
+    for (x0, y0, x1, y1) in ((inset, inset, W - inset, inset), (W - inset, inset, W - inset, H - inset),
+                              (W - inset, H - inset, inset, H - inset), (inset, H - inset, inset, inset)):
+        length = math.hypot(x1 - x0, y1 - y0)
+        pos = 0.0
+        while pos < length:   # a line with small gaps, as if it were worn
+            seg = rnd.uniform(60, 260)
+            a, b = pos / length, min(1.0, (pos + seg) / length)
+            df.line([((x0 + (x1 - x0) * a) * S, (y0 + (y1 - y0) * a) * S), ((x0 + (x1 - x0) * b) * S, (y0 + (y1 - y0) * b) * S)],
+                    fill=120, width=2)
+            pos += seg + rnd.uniform(8, 40)
+    rim = Image.new("L", (W * S, H * S), 0)
+    dr = ImageDraw.Draw(rim)
+    dr.rectangle([2 * S, 2 * S, (W - 3) * S, (H - 3) * S], outline=255, width=2 * S)
+    arm = 46 * g.u
+    for cx, cy, sx, sy in ((6, 6, 1, 1), (W - 7, 6, -1, 1), (6, H - 7, 1, -1), (W - 7, H - 7, -1, -1)):
+        dr.line([(cx * S, cy * S), ((cx + sx * arm) * S, cy * S)], fill=255, width=4 * S)
+        dr.line([(cx * S, cy * S), (cx * S, (cy + sy * arm) * S)], fill=255, width=4 * S)
+    frame = frame.resize((W, H), Image.BOX)
+    rim = rim.resize((W, H), Image.BOX)
+    glints = Image.new("L", (W // 2, H // 2), 0)
+    dg = ImageDraw.Draw(glints)
+    for corner in rnd.sample([(1, 0), (0, 1), (1, 1)], 2):   # not the top-left corner: the text is there
+        base_x = (W * 0.5 - 360 * g.u) if corner[0] else 0
+        base_y = (H * 0.5 - 120 * g.u) if corner[1] else 0
+        for off, wid, val in ((0, 44, 255), (70, 16, 200)):
+            x0 = base_x + (40 + off) * g.u
+            dg.polygon([(x0, base_y + 20 * g.u), (x0 + wid * g.u, base_y + 20 * g.u),
+                        (x0 + wid * g.u - 150 * g.u, base_y + 170 * g.u), (x0 - 150 * g.u, base_y + 170 * g.u)], fill=val)
+    glints = glints.filter(ImageFilter.GaussianBlur(1.2)).resize((W, H), Image.BICUBIC)
+    glints = ImageChops.multiply(glints, frost_near)
+
+    # --- iOS-style glass: lit from the top left. A thin bright rim that is strongest along the top and left edges,
+    # a soft band of light just inside the edge (the glass bends the light there), and two faint diagonal reflections.
+    lit = Image.new("L", (sw, sh))
+    lit.putdata([int(255 * (1 - 0.78 * ((i + 0.5) / sw * 0.5 + (j + 0.5) / sh * 0.5))) for j in range(sh) for i in range(sw)])
+    lit = lit.resize((W, H), Image.BICUBIC)
+    spec = Image.new("L", (W * S, H * S), 0)
+    ImageDraw.Draw(spec).rectangle([S, S, (W - 2) * S, (H - 2) * S], outline=255, width=3 * S)
+    spec = ImageChops.multiply(spec.resize((W, H), Image.BOX), lit)
+    lens = Image.new("L", (W // 2, H // 2), 0)
+    ImageDraw.Draw(lens).rectangle([5, 5, W // 2 - 6, H // 2 - 6], outline=255, width=9)
+    lens = ImageChops.multiply(lens.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BICUBIC), lit)
+    reflect = Image.new("L", (sw, sh))
+    reflect.putdata([int(255 * min(1.0, 0.8 * math.exp(-(((i + 0.5) / sw * 0.55 + (j + 0.5) / sh * 0.45 - 0.20) / 0.06) ** 2)
+                                    + 0.5 * math.exp(-(((i + 0.5) / sw * 0.55 + (j + 0.5) / sh * 0.45 - 0.33) / 0.02) ** 2)))
+                     for j in range(sh) for i in range(sw)])
+    reflect = reflect.resize((W, H), Image.BICUBIC)
+
+    # tiny four-point glints where cracks cross
+    sparks = Image.new("L", (W * S, H * S), 0)
+    ds = ImageDraw.Draw(sparks)
+    for x, y, r in g.sparks:
+        ds.line([((x - r) * S, y * S), ((x + r) * S, y * S)], fill=255, width=2)
+        ds.line([(x * S, (y - r) * S), (x * S, (y + r) * S)], fill=255, width=2)
+        ds.ellipse([(x - 1.6) * S, (y - 1.6) * S, (x + 1.6) * S, (y + 1.6) * S], fill=255)
+    sparks = ImageChops.multiply(sparks.resize((W, H), Image.BOX), near)
+
+    # --- put them together, back to front
+    s = strength
+    k = float(style.get("sheen", 1.0))
+    spec_color = style.get("spec", style["crack"])
+    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for flat in (
+        layer(spec_color, reflect, 0.055 * k),
+        layer(spec_color, lens, 0.10 * k),
+        layer(style["tint"], frost_near, 0.16 * s),
+        layer(style["frost"], frost, 0.26 * s),
+        layer(style["shade"], plates_dark, 0.12 * s * plates),
+        layer(style["frost"], plates_light, 0.10 * s * plates),
+        layer(style["glow"], glow, 0.20 * s),
+        layer(style["shade"], shade, 0.30 * s),
+        layer(style["crack"], core, 0.66 * s),
+        layer(style["crack"], rim, 0.34 * s),
+        layer(style["crack"], frame, 0.14 * s),
+        layer(style["frost"], glints, 0.12 * s),
+        layer(style["crack"], sparks, 0.60 * s),
+        layer(spec_color, spec, 0.60 * k),
+    ):
+        out = Image.alpha_composite(out, flat)
+    return out
+
+
+def save_png(img, path: Path) -> None:
+    """Write the picture so that kitty never sees half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    img.save(tmp, "PNG", compress_level=4)
+    os.replace(tmp, path)
+
+
+# ------------------------------------------------------------------------------------------------ pictures kept ready
+#
+#   ~/.cache/whiteout/ice/pool/<seed>-white.png, <seed>-black.png   drawn ahead of time, nobody has them yet
+#   ~/.cache/whiteout/ice/live/<seed>-white.png, <seed>-black.png   belong to an open terminal
+#   $XDG_RUNTIME_DIR/whiteout/ice-<pid>.conf                         a tiny kitty config per terminal: which picture
+#   ~/.local/state/whiteout/ice.conf                                 the same for terminals not opened by whiteout-terminal
+#
+# kitty reads the small file through `include $WHITEOUT_ICE_CONF` in kitty-colors.conf, so changing the file and
+# sending kitty SIGUSR1 (reload the config) changes the picture of a terminal that is already open.
+
+def new_seed() -> str:
+    return f"{random.SystemRandom().getrandbits(32):08x}"
+
+
+def run(cmd: list, timeout: float = 2.0) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def power_profile(given: str = "") -> str:
+    """power-saver, balanced or performance. `given` (the bar knows it) or WHITEOUT_POWER_PROFILE decide first."""
+    forced = given or os.environ.get("WHITEOUT_POWER_PROFILE")
+    if forced:
+        return forced
+    for dest, path in (("org.freedesktop.UPower.PowerProfiles", "/org/freedesktop/UPower/PowerProfiles"),
+                       ("net.hadess.PowerProfiles", "/net/hadess/PowerProfiles")):
+        found = re.search(r'"([a-z-]+)"', run(["busctl", "--system", "get-property", dest, path, dest, "ActiveProfile"]))
+        if found:
+            return found.group(1)
+    return run(["powerprofilesctl", "get"]).strip() or "balanced"
+
+
+def lock(name: str, wait: float = 5.0):
+    """An exclusive lock on a file in the runtime folder, or None if somebody else holds it for longer than `wait`."""
+    fh = open(runtime_dir() / name, "a+")
+    until = time.monotonic() + wait
+    while True:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return fh
+        except BlockingIOError:
+            if time.monotonic() >= until:
+                fh.close()
+                return None
+            time.sleep(0.05)
+
+
+def pool_path(seed: str, mode: str) -> Path:
+    return cache_dir() / "pool" / f"{seed}-{mode}.png"
+
+
+def live_path(seed: str, mode: str) -> Path:
+    return cache_dir() / "live" / f"{seed}-{mode}.png"
+
+
+def pool_seeds() -> list:
+    """The seeds that have both a white and a black picture waiting."""
+    found = {}
+    for f in (cache_dir() / "pool").glob("*.png") if (cache_dir() / "pool").is_dir() else ():
+        seed, _, mode = f.stem.partition("-")
+        found.setdefault(seed, set()).add(mode)
+    return sorted(seed for seed, modes in found.items() if modes >= set(MODES))
+
+
+def draw(seed: str, mode: str, dest: Path) -> None:
+    save_png(render(mode, int(seed, 16)), dest)
+
+
+def take_from_pool():
+    """Move one waiting pair to the live folder and return its seed (None if the pool is empty). Hold the lock."""
+    seeds = pool_seeds()
+    if not seeds:
+        return None
+    seed = random.choice(seeds)
+    (cache_dir() / "live").mkdir(parents=True, exist_ok=True)
+    for mode in MODES:
+        os.replace(pool_path(seed, mode), live_path(seed, mode))
+    return seed
+
+
+def ensure_live(seed: str, mode: str) -> None:
+    if not live_path(seed, mode).is_file():
+        draw(seed, mode, live_path(seed, mode))
+
+
+def conf_text(pid: int, seed, mode: str, saver: bool) -> str:
+    who = f"the terminal with process id {pid}" if pid else "terminals not opened by whiteout-terminal"
+    note = f" (seed {seed})" if seed else ""
+    if saver:
+        return f"# whiteout-ice: {who}{note}. Battery saver: no picture, only the blur.\nbackground_image none\n"
+    if not seed:
+        return f"# whiteout-ice: {who}. The stored picture from kitty-colors.conf is used.\n"
+    picture = re.sub(r"([*?\[])", r"[\1]", str(live_path(seed, mode)))   # kitty reads the name as a glob pattern
+    return f"# whiteout-ice: {who}, seed {seed}. whiteout-ice rewrites this file.\nbackground_image {picture}\n"
+
+
+def write_text(path: Path, text: str) -> bool:
+    """Replace a file only if its text changed. Returns whether it did."""
+    try:
+        if path.read_text() == text:
+            return False
+    except OSError:
+        pass
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+    return True
+
+
+def seed_in(path: Path):
+    try:
+        found = re.search(r"seed ([0-9a-f]{8})", path.read_text().splitlines()[0])
+    except (OSError, IndexError):
+        return None
+    return found.group(1) if found else None
+
+
+def is_kitty(pid: int) -> bool:
+    try:
+        return Path(f"/proc/{pid}/comm").read_text().startswith("kitty")
+    except OSError:
+        return False
+
+
+def instances() -> list:
+    """(pid, conf file) for every terminal that was opened with whiteout-terminal."""
+    found = []
+    for f in runtime_dir().glob("ice-*.conf"):
+        number = f.stem[len("ice-"):]
+        if number.isdigit():
+            found.append((int(number), f))
+    return sorted(found)
+
+
+def prune() -> None:
+    """Forget terminals that are gone, with the pictures they had. Hold the lock."""
+    keep = set()
+    for pid, f in instances():
+        try:
+            starting = time.time() - f.stat().st_mtime < 15   # (a terminal that is just starting is not kitty yet)
+            if is_kitty(pid) or starting:
+                keep.add(seed_in(f))
+            else:
+                f.unlink(missing_ok=True)
+        except OSError:
+            pass   # somebody removed it just now
+    live = cache_dir() / "live"
+    if live.is_dir():
+        for f in live.iterdir():
+            try:
+                if f.name.startswith("."):
+                    if time.time() - f.stat().st_mtime > 600:
+                        f.unlink(missing_ok=True)
+                elif f.name.partition("-")[0] not in keep:
+                    f.unlink(missing_ok=True)
+            except OSError:
+                pass
+
+
+def seconds_running(pid: int) -> float:
+    """How long this process has been running (a big number if that cannot be read)."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text()
+        ticks = int(stat.rsplit(")", 1)[1].split()[19])   # field 22: the start time in clock ticks since boot
+        return float(Path("/proc/uptime").read_text().split()[0]) - ticks / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return 1e9
+
+
+def reload_kitty() -> None:
+    """kitty reloads its config when it gets SIGUSR1. A kitty that started a moment ago has no signal handler yet
+    (the signal would end it) and reads the new files by itself, so it is left alone."""
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit() and is_kitty(int(entry.name)) and seconds_running(int(entry.name)) > 3.0:
+            try:
+                os.kill(int(entry.name), signal.SIGUSR1)
+            except OSError:
+                pass
+
+
+def fill_needed() -> bool:
+    """Is the pool short, or does an open terminal still lack its picture for the other mode?"""
+    if len(pool_seeds()) < POOL_TARGET:
+        return True
+    for _, f in instances():
+        seed = seed_in(f)
+        if seed and not all(live_path(seed, m).is_file() for m in MODES):
+            return True
+    return False
+
+
+def spawn_fill() -> None:
+    """Start `whiteout-ice fill` in the background; it runs at the lowest priority."""
+    if not fill_needed():
+        return
+    try:
+        here = Path(globals().get("__file__") or sys.argv[0]).resolve().parent / "whiteout-ice"
+        subprocess.Popen([sys.executable, "-I", str(here), "fill"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL, start_new_session=True, close_fds=True)
+    except OSError:
+        pass
+
+
+def have_pillow() -> bool:
+    try:
+        import PIL  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+# ------------------------------------------------------------------------------------------------ commands
+
+def terminal(kitty_args: list) -> None:
+    """Give this terminal its picture, then become kitty. Only returns if kitty could not be started."""
+    conf = state_dir() / "ice.conf"
+    try:
+        mode, saver = current_mode(), power_profile() == "power-saver"
+        pid = os.getpid()   # kitty will have this process id: it takes this process's place
+        mine = runtime_dir() / f"ice-{pid}.conf"
+        held = lock("ice.lock", 1.0)
+        if held:
+            try:
+                seed = None if saver else take_from_pool()
+                if seed is None and not saver and have_pillow():
+                    seed = new_seed()   # nothing was ready: draw one now (this takes a moment, but only this once)
+                    ensure_live(seed, mode)
+                write_text(mine, conf_text(pid, seed, mode, saver))
+                conf = mine
+            finally:
+                held.close()
+        if not saver:
+            spawn_fill()   # draw the next pictures while nobody is waiting
+    except Exception:  # whatever goes wrong, a terminal must still open
+        pass
+    os.environ["WHITEOUT_ICE_CONF"] = str(conf)
+    os.execvp("kitty", ["kitty", *kitty_args])
+
+
+def cmd_sync(args) -> int:
+    """Make every terminal's picture right for the current mode and power profile."""
+    mode, saver = current_mode(), power_profile(args.profile or "") == "power-saver"
+    changed = False
+    held = lock("ice.lock", 20.0)
+    if not held:
+        print("whiteout-ice: another sync is busy, try again", file=sys.stderr)
+        return 1
+    try:
+        prune()
+        pillow = have_pillow()
+        for pid, f in instances():
+            seed = seed_in(f)
+            if not saver and pillow:
+                if seed is None:
+                    seed = take_from_pool() or new_seed()
+                ensure_live(seed, mode)
+            changed |= write_text(f, conf_text(pid, seed if (pillow or saver) else None, mode, saver))
+        changed |= write_text(state_dir() / "ice.conf", conf_text(0, None, mode, saver))
+    finally:
+        held.close()
+    if changed and args.reload:
+        reload_kitty()
+    if not saver:
+        spawn_fill()
+    return 0
+
+
+def cmd_fill(args) -> int:
+    """Draw the pictures for the next terminals (and the other-mode picture of open ones). Quiet and low priority."""
+    if not args.now:
+        try:
+            os.nice(19)
+            os.sched_setscheduler(0, os.SCHED_IDLE, os.sched_param(0))
+        except (OSError, AttributeError):
+            pass
+    if not have_pillow():
+        print("whiteout-ice: Pillow is not installed, so no new pictures can be drawn (sudo dnf install python3-pillow)", file=sys.stderr)
+        return 1
+    busy = lock("ice-fill.lock", 0.5)   # (a fill that is just finishing may still hold it for a moment)
+    if not busy:
+        return 0   # another fill is already working on it
+    try:
+        held = lock("ice.lock", 20.0)
+        if held:
+            try:
+                prune()
+            finally:
+                held.close()
+        pool = cache_dir() / "pool"
+        ready = set(pool_seeds())
+        for f in pool.glob("*") if pool.is_dir() else ():   # half a pair (or an unfinished file) from an interrupted run
+            try:
+                if f.name.partition("-")[0].lstrip(".") not in ready and time.time() - f.stat().st_mtime > 600:
+                    f.unlink(missing_ok=True)
+            except OSError:
+                pass
+        for pid, f in instances():   # a terminal that has a picture for one mode gets the other one too
+            seed = seed_in(f)
+            for mode in MODES if seed else ():
+                ensure_live(seed, mode)
+        while len(pool_seeds()) < POOL_TARGET:
+            seed = new_seed()
+            for mode in MODES:
+                draw(seed, mode, pool_path(seed, mode))
+    finally:
+        busy.close()
+    return 0
+
+
+def cmd_status(args) -> int:
+    mode, profile = current_mode(), power_profile()
+    print(f"mode {mode}, power profile {profile}: ice is {'off (battery saver)' if profile == 'power-saver' else 'on'}")
+    print(f"pictures ready: {len(pool_seeds())} of {POOL_TARGET}")
+    for pid, f in instances():
+        print(f"  terminal {pid}: seed {seed_in(f) or '-'}{'' if is_kitty(pid) else '  (gone)'}")
+    print(f"Pillow: {'yes' if have_pillow() else 'NO (sudo dnf install python3-pillow)'}")
+    return 0
+
+
+def parse_seed(text: str) -> int:
+    try:
+        return int(text, 16) if re.fullmatch(r"[0-9a-fA-F]{8}", text) else int(text)
+    except ValueError:
+        raise SystemExit(f"whiteout-ice: '{text}' is not a seed (use a number)")
+
+
+def cmd_render(args) -> int:
+    if not have_pillow():
+        print("whiteout-ice: Pillow is not installed (sudo dnf install python3-pillow)", file=sys.stderr)
+        return 1
+    mode = args.mode
+    palette = None
+    if args.palette:
+        with open(args.palette) as fh:
+            palette = json.load(fh)
+    seed = parse_seed(args.seed) if args.seed else random.SystemRandom().getrandbits(32)
+    try:
+        width, height = (int(v) for v in args.size.lower().split("x"))
+    except ValueError:
+        raise SystemExit("whiteout-ice: --size must look like 1700x1500")
+    started = time.perf_counter()
+    img = render(mode, seed, (width, height), ice_style(mode, palette))
+    out = Path(args.out)
+    save_png(img, out)
+    print(f"{out}  {mode}  seed {seed:08x}  {out.stat().st_size // 1024} KB  {time.perf_counter() - started:.2f} s")
+    return 0
+
+
+def main(argv: list) -> int:
+    if argv and argv[0] == "terminal":
+        terminal(argv[1:])   # kitty's own options go straight through
+        return 1
+    ap = argparse.ArgumentParser(prog="whiteout-ice", description=__doc__.split("\n\n")[0])
+    sub = ap.add_subparsers(dest="cmd")
+    r = sub.add_parser("render", help="draw one picture")
+    r.add_argument("--mode", choices=MODES, required=True)
+    r.add_argument("--out", required=True)
+    r.add_argument("--seed", help="a number: the same seed always draws the same cracks")
+    r.add_argument("--size", default=f"{SIZE[0]}x{SIZE[1]}")
+    r.add_argument("--palette", help="a palette file (default: themes/<mode>.json)")
+    y = sub.add_parser("sync", help="point every open terminal at the right picture")
+    y.add_argument("--reload", action="store_true", help="and make kitty reload its config now")
+    y.add_argument("--profile", help="the power profile, if you already know it (power-saver, balanced, performance)")
+    f = sub.add_parser("fill", help="draw the next pictures ahead of time")
+    f.add_argument("--now", action="store_true", help="at normal priority (the installer uses this)")
+    sub.add_parser("status", help="what is going on")
+    sub.add_parser("terminal", help="open kitty with its own picture (kitty's options follow)")
+    args = ap.parse_args(argv)
+    commands = {"render": cmd_render, "sync": cmd_sync, "fill": cmd_fill, "status": cmd_status}
+    if args.cmd not in commands:
+        ap.print_help()
+        return 2
+    try:
+        return commands[args.cmd](args)
+    except OSError as err:   # a folder that cannot be used, a full disk...: one line, not a traceback
+        print(f"whiteout-ice: {err}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -30,6 +30,17 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parent.parent
 
 
+def install_root() -> Path:
+    """Where Whiteout's files live once installed. The picture paths in app configs point there."""
+    env = os.environ.get("WHITEOUT_INSTALL_HOME")
+    return Path(env).expanduser().resolve() if env else repo_root()
+
+
+def context(data: dict) -> dict:
+    """The palette plus the values that are not colors, for templates ({{ paths.root }})."""
+    return {**data, "paths": {"root": str(install_root())}}
+
+
 def state_dir() -> Path:
     base = os.environ.get("XDG_STATE_HOME") or str(Path.home() / ".local" / "state")
     return Path(base) / "whiteout"
@@ -73,6 +84,22 @@ def load_palette(mode: str) -> dict:
         for key, val in data.get(section, {}).items():
             if not HEX.match(val):
                 die(f"{path}: {section}.{key} = {val!r} is not a #rrggbb color")
+    glass = data.get("glass", {})
+    if "launcherAlpha" in glass and not re.fullmatch(r"[0-9a-fA-F]{2}", str(glass["launcherAlpha"])):
+        die(f"{path}: glass.launcherAlpha = {glass['launcherAlpha']!r} must be two hex digits, like \"d6\"")
+    if "texture" in glass and (not isinstance(glass["texture"], str) or "/" in glass["texture"] or not glass["texture"]):
+        die(f"{path}: glass.texture must be a file name in assets/glass, got {glass['texture']!r}")
+    ice = glass.get("ice", {})
+    if not isinstance(ice, dict):
+        die(f"{path}: glass.ice must be a block of settings")
+    for key in ("crack", "glow", "shade", "frost", "tint", "spec"):
+        if key in ice and not (isinstance(ice[key], str) and HEX.match(ice[key])):
+            die(f"{path}: glass.ice.{key} = {ice[key]!r} is not a #rrggbb color")
+    for key, low, high in (("strength", 0.2, 1.5), ("plates", 0.0, 4.0), ("sheen", 0.0, 2.0)):
+        if key in ice:
+            value = ice[key]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+                die(f"{path}: glass.ice.{key} = {value!r} must be a number from {low} to {high}")
     return data
 
 
@@ -131,13 +158,14 @@ def current_mode() -> str:
 
 def render(mode: str) -> int:
     data = load_palette(mode)
+    ctx = context(data)
     out = state_dir()
     targets = load_targets()
     count = 0
     for tpl in templates():
         name = tpl.name[: -len(".tpl")]
         write_atomic(target_for(name, targets),
-                     render_template(tpl.read_text(), data, tpl.name))
+                     render_template(tpl.read_text(), ctx, tpl.name))
         count += 1
     write_atomic(out / "theme.json", json.dumps(data, indent=2) + "\n")  # for Quickshell
     write_atomic(out / "current", mode + "\n")
@@ -151,7 +179,19 @@ def run_quiet(cmd: list) -> None:
         pass
 
 
+def sync_ice() -> None:
+    """Point every open terminal at the ice picture of the new mode (a quick job: the pictures are drawn ahead)."""
+    ice = Path(__file__).resolve().parent / "whiteout-ice"
+    if ice.is_file():
+        try:
+            subprocess.run([sys.executable, "-I", str(ice), "sync"], stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            pass
+
+
 def reload_apps(data: dict) -> None:
+    sync_ice()  # before kitty reloads, so one reload brings the colors and the picture
     if shutil.which("pkill"):
         run_quiet(["pkill", "-USR1", "-x", "kitty"])  # kitty reloads its config on SIGUSR1
     if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
@@ -175,8 +215,11 @@ def check() -> None:
         if name not in names:
             die(f"targets.json lists '{name}' but there is no matching template")
     for m in MODES:
+        texture = palettes[m].get("glass", {}).get("texture")
+        if texture and not (repo_root() / "assets" / "glass" / texture).is_file():
+            die(f"{m}: the ice picture assets/glass/{texture} is missing")
         for tpl in templates():
-            render_template(tpl.read_text(), palettes[m], f"{m}/{tpl.name}")
+            render_template(tpl.read_text(), context(palettes[m]), f"{m}/{tpl.name}")
     print(f"ok: {len(a)} keys per palette, {len(templates())} templates render in both modes")
 
 
