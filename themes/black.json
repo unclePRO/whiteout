@@ -27,24 +27,37 @@
     "edgeOpacity": 0.14
   },
   "glass": {
-    "terminalOpacity": 0.62
+    "terminalOpacity": 0.62,
+    "texture": "ice-black.png",
+    "launcherAlpha": "e8",
+    "ice": {
+      "crack": "#9FC9D6",
+      "glow": "#2A9D8F",
+      "shade": "#000000",
+      "frost": "#6FA8B8",
+      "tint": "#0B2A16",
+      "spec": "#E8FFF2",
+      "strength": 0.5,
+      "plates": 1.1,
+      "sheen": 0.6
+    }
   },
   "terminal": {
     "color0": "#1E2D22",
-    "color1": "#FF5252",
+    "color1": "#FF8787",
     "color2": "#39FF14",
     "color3": "#FFB020",
-    "color4": "#4DA3FF",
-    "color5": "#C77DFF",
+    "color4": "#6DB5FF",
+    "color5": "#D099FF",
     "color6": "#2EE6C8",
-    "color7": "#BFD4C4",
-    "color8": "#3C5444",
-    "color9": "#FF7B7B",
-    "color10": "#7CFF5E",
-    "color11": "#FFD166",
-    "color12": "#7DBBFF",
-    "color13": "#DDA6FF",
-    "color14": "#6FF2DE",
-    "color15": "#E6F2E8"
+    "color7": "#D3E0D6",
+    "color8": "#89A08F",
+    "color9": "#FFAAAA",
+    "color10": "#8CFF70",
+    "color11": "#FFD981",
+    "color12": "#9ACBFF",
+    "color13": "#E4BAFF",
+    "color14": "#7FF5E2",
+    "color15": "#F4FBF5"
   }
 }

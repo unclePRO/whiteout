@@ -6,11 +6,30 @@ selection_background    {{ colors.accent }}
 cursor                  {{ colors.accent }}
 cursor_text_color       {{ colors.onAccent }}
 url_color               {{ colors.accent }}
+# Search hits (ctrl+shift+h, then /) and other marks: readable on glass in both modes
+mark1_foreground        {{ colors.onAccent }}
+mark1_background        {{ colors.accent }}
+mark2_foreground        {{ colors.bg }}
+mark2_background        {{ terminal.color3 }}
+mark3_foreground        {{ colors.bg }}
+mark3_background        {{ terminal.color5 }}
 active_border_color     {{ colors.accent }}
 inactive_border_color   {{ colors.border }}
 
 # Glass: the terminal is translucent and Hyprland blurs what is behind it (see modules/look.lua).
 background_opacity      {{ glass.terminalOpacity }}
+
+# Ice: a picture of cracked ice over the glass. It is clear in the middle and icy at the corners and sides.
+# Every terminal opened with whiteout-terminal gets its own random cracks: whiteout-ice writes a small file for it
+# (the include at the end of this file) that says which picture to show. In the battery saver power mode that file
+# says "background_image none", so you get kitty's plain blur and nothing is drawn.
+# The picture below is for terminals that have no such file (started some other way).
+# To turn the ice off for good, put this in your kitty.conf below the includes:
+#   background_image none
+background_image        {{ paths.root }}/assets/glass/{{ glass.texture }}
+background_image_layout scaled
+background_image_linear yes
+background_tint         0
 
 # Tabs
 tab_bar_background      none
@@ -35,3 +54,6 @@ color12 {{ terminal.color12 }}
 color13 {{ terminal.color13 }}
 color14 {{ terminal.color14 }}
 color15 {{ terminal.color15 }}
+
+# This terminal's own ice picture (see above). If the variable is not set, kitty only logs that it found no file.
+include $WHITEOUT_ICE_CONF
