@@ -38,7 +38,8 @@ def install_root() -> Path:
 
 def context(data: dict) -> dict:
     """The palette plus the values that are not colors, for templates ({{ paths.root }})."""
-    return {**data, "paths": {"root": str(install_root())}}
+    return {**data, "paths": {"root": str(install_root()), "state": str(state_dir())},
+            "modes": {m: load_palette(m) for m in MODES}}   # {{ modes.white.colors.bg }}: for a file that holds both modes
 
 
 def state_dir() -> Path:
@@ -61,10 +62,16 @@ def load_targets() -> dict:
     return {k: v for k, v in raw.items() if not k.startswith("_")}
 
 
-def target_for(name: str, targets: dict) -> Path:
+def data_dir() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share"))
+
+
+def targets_for(name: str, targets: dict, mode: str) -> dict:
+    """Where a template goes, as {mode: path}. Most have one file, for the current mode; some have one per mode."""
     dest = targets.get(name, "{state}/" + name)
-    dest = dest.replace("{state}", str(state_dir())).replace("{config}", str(config_dir()))
-    return Path(dest).expanduser()
+    found = dest if isinstance(dest, dict) else {mode: dest}
+    return {m: Path(d.replace("{state}", str(state_dir())).replace("{config}", str(config_dir()))
+                    .replace("{data}", str(data_dir()))).expanduser() for m, d in found.items()}
 
 
 def die(msg: str) -> None:
@@ -170,8 +177,8 @@ def render(mode: str) -> int:
     count = 0
     for tpl in templates():
         name = tpl.name[: -len(".tpl")]
-        write_atomic(target_for(name, targets),
-                     render_template(tpl.read_text(), ctx, tpl.name))
+        for m, path in targets_for(name, targets, mode).items():
+            write_atomic(path, render_template(tpl.read_text(), ctx if m == mode else context(load_palette(m)), tpl.name))
         count += 1
     write_atomic(out / "theme.json", json.dumps(data, indent=2) + "\n")  # for Quickshell
     write_atomic(out / "current", mode + "\n")
@@ -196,7 +203,7 @@ def sync_ice() -> None:
             pass
 
 
-def reload_apps(data: dict) -> None:
+def reload_apps() -> None:
     sync_ice()  # before kitty reloads, so one reload brings the colors and the picture
     if shutil.which("pkill"):
         run_quiet(["pkill", "-USR1", "-x", "kitty"])  # kitty reloads its config on SIGUSR1
@@ -206,9 +213,9 @@ def reload_apps(data: dict) -> None:
     if wp.is_file() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.Popen([sys.executable, str(wp), "apply"], start_new_session=True,  # each mode keeps its own wallpaper
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    scheme = data.get("meta", {}).get("gtkColorScheme")
-    if scheme and shutil.which("gsettings"):
-        run_quiet(["gsettings", "set", "org.gnome.desktop.interface", "color-scheme", scheme])
+    apps = Path(__file__).resolve().parent / "whiteout-apps"
+    if apps.is_file() and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        run_quiet([sys.executable, "-I", str(apps), "on"])  # GTK apps, icons, cursor, light/dark
 
 
 def check() -> None:
@@ -217,9 +224,11 @@ def check() -> None:
     if a != b:
         die("palettes differ in keys: " + ", ".join(sorted(a ^ b)))
     names = {t.name[: -len(".tpl")] for t in templates()}
-    for name in load_targets():
+    for name, dest in load_targets().items():
         if name not in names:
             die(f"targets.json lists '{name}' but there is no matching template")
+        if isinstance(dest, dict) and set(dest) != set(MODES):
+            die(f"targets.json: '{name}' needs exactly the modes white and black")
     for m in MODES:
         texture = palettes[m].get("glass", {}).get("texture")
         if texture and not (repo_root() / "assets" / "glass" / texture).is_file():
@@ -244,7 +253,8 @@ def main() -> None:
     if args.action == "targets":
         targets = load_targets()
         for tpl in templates():
-            print(target_for(tpl.name[: -len(".tpl")], targets))
+            for path in targets_for(tpl.name[: -len(".tpl")], targets, current_mode()).values():
+                print(path)
         return
     if args.action == "toggle":
         mode = "white" if current_mode() == "black" else "black"
@@ -254,7 +264,7 @@ def main() -> None:
         mode = args.action
     n = render(mode)
     if not args.no_reload:
-        reload_apps(load_palette(mode))
+        reload_apps()
     print(f"whiteout: {mode} mode applied ({n} files rendered)")
 
 

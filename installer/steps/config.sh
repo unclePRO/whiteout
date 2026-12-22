@@ -9,4 +9,16 @@ config_run() {
   step "Hyprland and Quickshell configuration"
   install_tree "$REPO_DIR/config/hypr" "$CONFIG_HOME/hypr" 0644
   install_tree "$REPO_DIR/config/quickshell" "$CONFIG_HOME/quickshell" 0644
+  # Hyprland switches GTK apps, icons and the cursor to Whiteout. Other desktops share those settings,
+  # so they put yours back when they start.
+  install_text "$CONFIG_HOME/autostart/whiteout-apps-off.desktop" 0644 <<DESKTOP
+[Desktop Entry]
+Type=Application
+Name=Whiteout: put app settings back
+Comment=Restores your GTK theme, icons and cursor when you log in to a desktop other than Hyprland
+Exec="$BIN_DIR/whiteout-apps" off
+NotShowIn=Hyprland;
+NoDisplay=true
+X-KDE-autostart-phase=1
+DESKTOP
 }

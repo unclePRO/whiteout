@@ -2,6 +2,7 @@
 -- Data only: load it from hyprland.lua with require("whiteout-colors") once it is wired in.
 return {
   mode = "{{ meta.name }}",
+  cursor = "{{ meta.cursor }}",
   hex = {
     bg         = "{{ colors.bg }}",
     surface    = "{{ colors.surface }}",

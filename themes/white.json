@@ -4,7 +4,10 @@
     "label": "Whiteout - frozen Antarctica",
     "mode": "light",
     "gtkColorScheme": "prefer-light",
-    "cursor": "Bibata-Modern-Ice"
+    "cursor": "breeze_cursors",
+    "icons": "Papirus-Light",
+    "gtkTheme": "Whiteout-white",
+    "gtkBase": "adw-gtk3"
   },
   "colors": {
     "bg": "#F4F8FB",

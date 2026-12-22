@@ -1,5 +1,11 @@
 {
-  "_comment": "Where each rendered template is written. Placeholders: {state} = ~/.local/state/whiteout, {config} = ~/.config. Templates not listed here go to {state}.",
+  "_comment": "Where each rendered template is written. Placeholders: {state} = ~/.local/state/whiteout, {config} = ~/.config, {data} = ~/.local/share. A block with white and black means one file per mode, both always written. Templates not listed here go to {state}.",
   "whiteout-colors.lua": "{config}/hypr/whiteout-colors.lua",
-  "hyprlock-config": "{config}/hypr/hyprlock.conf"
+  "hyprlock-config": "{config}/hypr/hyprlock.conf",
+  "gtk3.css": {
+    "white": "{data}/themes/Whiteout-white/gtk-3.0/gtk.css",
+    "black": "{data}/themes/Whiteout-black/gtk-3.0/gtk.css"
+  },
+  "kde.colors": "{state}/hyprland/data/color-schemes/Whiteout.colors",
+  "kdeglobals": "{state}/hyprland/config/kdeglobals"
 }

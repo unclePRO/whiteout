@@ -5,3 +5,5 @@ pavucontrol                   pavucontrol
 # The file manager that Super+E opens (see fileManager in config/hypr/modules/programs.lua).
 # It pulls in KDE libraries. Skip it with --minimal and set fileManager to the one you prefer.
 dolphin                       dolphin
+# The Breeze look for Dolphin and other Qt apps. Without it they use Qt's plain style, still in the Whiteout colors.
+plasma-breeze-qt6

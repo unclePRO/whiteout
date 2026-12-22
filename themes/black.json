@@ -4,7 +4,10 @@
     "label": "Blackout - forest at night",
     "mode": "dark",
     "gtkColorScheme": "prefer-dark",
-    "cursor": "Bibata-Modern-Classic"
+    "cursor": "Breeze_Light",
+    "icons": "Papirus-Dark",
+    "gtkTheme": "Whiteout-black",
+    "gtkBase": "adw-gtk3-dark"
   },
   "colors": {
     "bg": "#050806",

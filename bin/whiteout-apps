@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""whiteout-apps: give other apps the Whiteout look inside Hyprland, and take it back for other desktops.
+
+  whiteout-apps on       GTK theme, icons, cursor and light/dark for the current mode (your own settings are remembered)
+  whiteout-apps off      put your own settings back
+  whiteout-apps status   what is set right now
+
+Hyprland runs "on" when it starts, and whiteout-theme runs it on every mode switch. Other desktops (KDE Plasma, GNOME)
+run "off" when they start, through ~/.config/autostart/whiteout-apps-off.desktop, because they share these settings.
+Qt and KDE apps need nothing here: they are themed through variables that only Hyprland sets (modules/env.lua).
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+SCHEMA = "org.gnome.desktop.interface"
+MARK = "/* whiteout */"
+
+
+def home_dir(variable: str, *default: str) -> Path:
+    return Path(os.environ.get(variable) or Path.home().joinpath(*default))
+
+
+STATE = home_dir("XDG_STATE_HOME", ".local", "state") / "whiteout"
+GTK4_CSS = home_dir("XDG_CONFIG_HOME", ".config") / "gtk-4.0" / "gtk.css"
+BEFORE = STATE / "apps-before.json"      # your settings, while ours are active
+
+
+def run(cmd: list) -> str:
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def get(key: str) -> str:
+    return run(["gsettings", "get", SCHEMA, key])
+
+
+def data_dirs() -> list:
+    system = (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":")
+    return [home_dir("XDG_DATA_HOME", ".local", "share"), *(Path(d) for d in system if d)]
+
+
+def has(kind: str, name: str, inside: str = "") -> bool:
+    places = [d / kind for d in data_dirs()]
+    if kind == "icons":
+        places.append(Path.home() / ".icons")
+    return any((p / name / inside).exists() for p in places)
+
+
+def wanted() -> dict:
+    """The settings for the current mode. A theme that is not installed is left out, so nothing ends up broken."""
+    meta = json.loads((STATE / "theme.json").read_text())["meta"]
+    want = {"color-scheme": meta["gtkColorScheme"]}
+    if has("themes", meta["gtkTheme"], "gtk-3.0/gtk.css") and has("themes", meta["gtkBase"], "gtk-3.0/gtk.css"):
+        want["gtk-theme"] = meta["gtkTheme"]
+    if has("icons", meta["icons"], "index.theme"):
+        want["icon-theme"] = meta["icons"]
+    if has("icons", meta["cursor"], "cursors"):
+        want["cursor-theme"] = meta["cursor"]
+    return want
+
+
+def save(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".whiteout-tmp")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
+def gtk4(on: bool) -> None:
+    """One line in ~/.config/gtk-4.0/gtk.css that loads our colors. Everything else in that file is yours."""
+    real = GTK4_CSS.resolve()   # (a link into a dotfiles folder stays a link)
+    old = real.read_text() if real.is_file() else ""
+    kept = "".join(line for line in old.splitlines(keepends=True) if MARK not in line)
+    if on:
+        if kept and not kept.endswith("\n"):
+            kept += "\n"
+        kept += f'@import url("{(STATE / "gtk4.css").as_uri()}"); {MARK}\n'
+    if kept == old:
+        return
+    if kept:
+        save(real, kept)
+    else:
+        real.unlink(missing_ok=True)   # the file held only our line
+
+
+def turn_on() -> int:
+    try:
+        want = wanted()
+    except (OSError, ValueError, KeyError):
+        print("whiteout-apps: no theme yet, run: whiteout-theme render", file=sys.stderr)
+        return 1
+    try:
+        gtk4(True)
+    except OSError as e:
+        print(f"whiteout-apps: GTK 4 apps keep their own colors ({e})", file=sys.stderr)
+    if shutil.which("gsettings"):
+        if not BEFORE.exists():
+            old = {k: get(k) for k in ("color-scheme", "gtk-theme", "icon-theme", "cursor-theme")}
+            save(BEFORE, json.dumps({k: v for k, v in old.items() if v}, indent=1) + "\n")
+        for key, value in want.items():
+            run(["gsettings", "set", SCHEMA, key, value])
+    if "cursor-theme" in want and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        size = os.environ.get("XCURSOR_SIZE", "")
+        run(["hyprctl", "setcursor", want["cursor-theme"], size if size.isdigit() else "20"])
+    return 0
+
+
+def turn_off() -> int:
+    try:
+        gtk4(False)
+    except OSError as e:
+        print(f"whiteout-apps: could not clean {GTK4_CSS} ({e})", file=sys.stderr)
+    try:
+        before = json.loads(BEFORE.read_text())
+    except (OSError, ValueError):
+        return 0   # ours were not active
+    for key, value in before.items():
+        run(["gsettings", "set", SCHEMA, key, value])
+    BEFORE.unlink(missing_ok=True)
+    return 0
+
+
+def status() -> int:
+    print("app look:", "Whiteout" if BEFORE.exists() else "yours")
+    for key in ("color-scheme", "gtk-theme", "icon-theme", "cursor-theme"):
+        print(f"  {key:13} {get(key) or '?'}")
+    print(f"  GTK 4 colors  {'on' if GTK4_CSS.is_file() and MARK in GTK4_CSS.read_text() else 'off'}")
+    return 0
+
+
+if __name__ == "__main__":
+    actions = {"on": turn_on, "off": turn_off, "status": status}
+    if len(sys.argv) != 2 or sys.argv[1] not in actions:
+        print(__doc__.strip())
+        sys.exit(0 if sys.argv[1:] in (["-h"], ["--help"]) else 2)
+    sys.exit(actions[sys.argv[1]]())
