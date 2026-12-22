@@ -84,6 +84,18 @@ uninstall_line() { # file text: a line the installer added to your file
   info "removed line $(tilde "$f")"
 }
 
+uninstall_ice_cache() { # the pictures whiteout-ice drew for the terminals: only a cache, nothing of yours
+  [[ -d $ICE_CACHE ]] || return 0
+  if (( DRY_RUN )); then
+    would "remove the drawn ice pictures in $(tilde "$ICE_CACHE")"
+    return 0
+  fi
+  find "$ICE_CACHE" -type f \( -name '*.png' -o -name '.*.tmp' -o -name look \) -delete
+  find "$ICE_CACHE" -depth -type d -empty -delete
+  rmdir -- "$(dirname -- "$ICE_CACHE")" 2>/dev/null || true # ~/.cache/whiteout, if nothing else is in it
+  info "removed     the drawn ice pictures ($(tilde "$ICE_CACHE"))"
+}
+
 uninstall_gset() { # "schema key" value
   local schema=${1%% *} key=${1#* } value=$2
   have gsettings || return 0
@@ -123,6 +135,8 @@ uninstall_run() {
       copr) U_COPR+=("$a") ;;
     esac
   done < <(tac -- "$MANIFEST")
+
+  uninstall_ice_cache
 
   if (( ! DRY_RUN )); then
     mv -- "$MANIFEST" "$STATE_DIR/manifest.removed-$RUN_ID"

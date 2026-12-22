@@ -7,6 +7,17 @@
   "shadowOpacity": {{ shell.shadowOpacity }},
   "edgeColor": "{{ shell.edgeColor }}",
   "edgeOpacity": {{ shell.edgeOpacity }},
+  "bar": {
+    "top": "{{ bar.top }}",
+    "bottom": "{{ bar.bottom }}",
+    "text": "{{ bar.text }}",
+    "textMuted": "{{ bar.textMuted }}",
+    "accent": "{{ bar.accent }}",
+    "onAccent": "{{ bar.onAccent }}",
+    "success": "{{ bar.success }}",
+    "warning": "{{ bar.warning }}",
+    "danger": "{{ bar.danger }}"
+  },
   "colors": {
     "bg": "{{ colors.bg }}",
     "surface": "{{ colors.surface }}",

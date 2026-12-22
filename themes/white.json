@@ -19,27 +19,43 @@
     "warning": "#8F5600",
     "danger": "#C0392B"
   },
+  "bar": {
+    "top": "#1B4B70",
+    "bottom": "#0D2E49",
+    "text": "#F2F9FF",
+    "textMuted": "#9CC3DE",
+    "accent": "#8ADBFF",
+    "onAccent": "#06263C",
+    "success": "#7CE8B5",
+    "warning": "#FFC861",
+    "danger": "#FFA8A1"
+  },
   "shell": {
-    "barOpacity": 0.72,
-    "shadowColor": "#000000",
-    "shadowOpacity": 0.18,
-    "edgeColor": "#0B1620",
-    "edgeOpacity": 0.14
+    "barOpacity": 0.86,
+    "shadowColor": "#0B2A42",
+    "shadowOpacity": 0.3,
+    "edgeColor": "#E6F6FF",
+    "edgeOpacity": 0.85
   },
   "glass": {
-    "terminalOpacity": 0.55,
+    "terminalOpacity": 0.5,
+    "tint": "#E1F0FC",
+    "tintAlpha": "78",
+    "brightness": 1.0,
     "texture": "ice-white.png",
     "launcherAlpha": "d6",
     "ice": {
       "crack": "#FFFFFF",
       "glow": "#86BFEF",
       "shade": "#18527F",
-      "frost": "#E4F2FF",
-      "tint": "#BCDDF7",
+      "frost": "#F2F9FF",
+      "tint": "#A9CDEA",
       "spec": "#FFFFFF",
       "strength": 1.15,
       "plates": 0.7,
-      "sheen": 1.0
+      "sheen": 1.0,
+      "body": "#C2D8E8",
+      "pane": 0.3
     }
   },
   "terminal": {

@@ -13,6 +13,18 @@ else
     inactive_border = "rgba(595959aa)"
 end
 
+-- Glass. "acrylic" is Hyprland's liquid glass: the edges of a window bend what is behind them, like a thick pane.
+-- It has to be worked out live, so it costs the graphics chip more than "kawase" (plain frosted blur).
+-- In the battery saver power mode whiteout-ice leaves the file glass-lite here, and the plain blur is used.
+local GLASS = "acrylic"
+local state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
+local lite = io.open(state .. "/whiteout/glass-lite", "r")
+if lite then
+    lite:close()
+    GLASS = "kawase"
+end
+local pane = ok and type(colors) == "table" and colors.glass or { tint = "rgba(eef5ff14)", brightness = 1.0 }
+
 hl.config({
     general = {
         gaps_in  = 2,
@@ -35,7 +47,7 @@ hl.config({
     },
 
     decoration = {
-        rounding       = 4,
+        rounding       = 10,   -- the glass bends light around the corners, which needs a real curve (4 = nearly square)
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -49,22 +61,27 @@ hl.config({
             color        = 0x66000000,
         },
 
-        -- Frosted glass. Anything translucent (kitty, notifications, the bar in white mode) is blurred
-        -- behind it. More passes + size = softer glass but more GPU work; this is comfortable on an iGPU.
+        -- What is behind anything see-through (kitty, the bar, menus, notifications, the launcher).
         blur = {
-            enabled   = true,
-            size      = 12,
-            passes    = 4,
-            noise     = 0.03,    -- a little grain so the glass does not look like flat paint
-            contrast  = 0.85,    -- lower = softer, more frosted
-            brightness = 1.05,
-            vibrancy  = 0.25,
-            vibrancy_darkness = 0.2,
+            enabled    = true,
+            variant    = GLASS,
+            size       = 8,       -- more size and passes = softer, but more work for the graphics chip
+            passes     = 3,
+            noise      = 0.02,    -- a little grain so the glass does not look like flat paint
+            contrast   = 0.9,
+            brightness = pane.brightness,   -- black mode dims what is behind, so text stays readable on a bright wallpaper
+            vibrancy   = 0.25,
+
+            acrylic = {
+                clarity    = 0.22,   -- how much sharp background shows through the frost (0 = only blur, 1 = clear glass)
+                refraction = 40,     -- how far the edge bends the background, in pixels (0 to 48)
+                bulb       = 40,     -- how wide the curved edge is, in pixels
+                aberration = 0.10,   -- the faint color split at the edge (0 to 0.25)
+                tint       = pane.tint,
+            },
+
             popups    = true,    -- right-click menus and dropdowns of apps get glass too
             popups_ignorealpha = 0.2,
-            -- Hyprland 0.57 has other blur looks. Uncomment one word to try it, then `hyprctl reload`:
-            --   "acrylic" (liquid glass), "frost" (cracked ice), "haze", "prism"   (default is "kawase")
-            -- variant = "frost",
         },
     },
 })

@@ -80,22 +80,28 @@ def load_palette(mode: str) -> dict:
         die(f"palette not found: {path}")
     except json.JSONDecodeError as e:
         die(f"{path} is not valid JSON: {e}")
-    for section in ("colors", "terminal"):
+    for section in ("colors", "bar", "terminal"):
         for key, val in data.get(section, {}).items():
             if not HEX.match(val):
                 die(f"{path}: {section}.{key} = {val!r} is not a #rrggbb color")
     glass = data.get("glass", {})
-    if "launcherAlpha" in glass and not re.fullmatch(r"[0-9a-fA-F]{2}", str(glass["launcherAlpha"])):
-        die(f"{path}: glass.launcherAlpha = {glass['launcherAlpha']!r} must be two hex digits, like \"d6\"")
+    for key in ("launcherAlpha", "tintAlpha"):
+        if key in glass and not re.fullmatch(r"[0-9a-fA-F]{2}", str(glass[key])):
+            die(f"{path}: glass.{key} = {glass[key]!r} must be two hex digits, like \"d6\"")
+    if "tint" in glass and not (isinstance(glass["tint"], str) and HEX.match(glass["tint"])):
+        die(f"{path}: glass.tint = {glass['tint']!r} is not a #rrggbb color")
+    light = glass.get("brightness", 1.0)
+    if isinstance(light, bool) or not isinstance(light, (int, float)) or not 0.0 <= light <= 2.0:
+        die(f"{path}: glass.brightness = {light!r} must be a number from 0 to 2")
     if "texture" in glass and (not isinstance(glass["texture"], str) or "/" in glass["texture"] or not glass["texture"]):
         die(f"{path}: glass.texture must be a file name in assets/glass, got {glass['texture']!r}")
     ice = glass.get("ice", {})
     if not isinstance(ice, dict):
         die(f"{path}: glass.ice must be a block of settings")
-    for key in ("crack", "glow", "shade", "frost", "tint", "spec"):
+    for key in ("crack", "glow", "shade", "frost", "tint", "spec", "body"):
         if key in ice and not (isinstance(ice[key], str) and HEX.match(ice[key])):
             die(f"{path}: glass.ice.{key} = {ice[key]!r} is not a #rrggbb color")
-    for key, low, high in (("strength", 0.2, 1.5), ("plates", 0.0, 4.0), ("sheen", 0.0, 2.0)):
+    for key, low, high in (("strength", 0.2, 1.5), ("plates", 0.0, 4.0), ("sheen", 0.0, 2.0), ("pane", 0.0, 0.6)):
         if key in ice:
             value = ice[key]
             if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
@@ -104,7 +110,7 @@ def load_palette(mode: str) -> dict:
 
 
 def flatten(data: dict) -> set:
-    return {f"{s}.{k}" for s in ("colors", "terminal") for k in data.get(s, {})}
+    return {f"{s}.{k}" for s in ("colors", "bar", "terminal") for k in data.get(s, {})}
 
 
 def apply_filter(value: str, name: str | None, where: str) -> str:
