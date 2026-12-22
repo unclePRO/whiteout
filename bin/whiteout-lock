@@ -33,7 +33,7 @@ from pathlib import Path
 
 MODES = ("white", "black")
 STEPS = 60                # pictures from clear to dark
-LOOK = 1                  # raise this when the drawing changes, so old pictures are thrown away
+LOOK = 2                  # raise this when the drawing changes, so old pictures are thrown away
 MELT = 0.40               # how much frost melts per second when you touch a key or the mouse
 STILL_AFTER = 2           # hypridle.conf: seconds without input until whiteout-still is touched
 DARK_FROM = 0.88          # the last part of the frost also goes dark, so the screen-off is not a jump
@@ -43,10 +43,11 @@ INK_FROM = 0.22           # "ink": the color of the corner texts once the corner
 patience = 5.0            # seconds to wait for hyprctl and whiteout-wallpaper; short while locking
 
 # "tone" colors the wallpaper so that pale frost and pale text stand out on it (see: the bar in white mode).
+# "light" is the average brightness it is brought to (0-255), so a very dark or very bright wallpaper works too.
 STYLE = {
-    "white": {"tone": "#1A5680", "toned": 0.60, "light": 0.72, "haze": "#D8ECFA", "crystal": "#FFFFFF", "shade": "#0E3A58",
+    "white": {"tone": "#1A5680", "toned": 0.55, "light": 112, "haze": "#D8ECFA", "crystal": "#FFFFFF", "shade": "#0E3A58",
               "fog": 0.92, "ferns": 0.95, "ink": "#0B1620"},
-    "black": {"tone": "#04100D", "toned": 0.42, "light": 0.62, "haze": "#6FA9B2", "crystal": "#CDEBEE", "shade": "#000000",
+    "black": {"tone": "#04100D", "toned": 0.20, "light": 34, "haze": "#6FA9B2", "crystal": "#CDEBEE", "shade": "#000000",
               "fog": 0.66, "ferns": 0.80, "ink": ""},
 }
 
@@ -259,7 +260,18 @@ def backdrop(path, size: tuple, style: dict):
     left, top = (im.width - cw) / 2, (im.height - ch) / 2
     im = im.resize((W // 4, H // 4), Image.BICUBIC, box=(left, top, left + cw, top + ch), reducing_gap=2.0)
     im = im.filter(ImageFilter.GaussianBlur(4.5 * H / 1200)).resize((W, H), Image.BICUBIC)
-    im = im.point([int(v * style["light"]) for v in range(256)] * 3)
+    tone_light = tone.convert("L").getpixel((0, 0))
+    want = (style["light"] - style["toned"] * tone_light) / (1 - style["toned"])
+    counts = im.convert("L").histogram()
+    def curve(gain):        # brighter or darker without burning out the bright spots
+        return [255 * (1 - math.exp(-gain * v / 255)) for v in range(256)]
+    low, high = 0.2, 3.5
+    for _ in range(20):
+        middle = (low + high) / 2
+        light = sum(n * v for n, v in zip(counts, curve(middle))) / sum(counts)
+        low, high = (middle, high) if light < want else (low, middle)
+    im = im.point([int(v) for v in curve(high)] * 3)
+    im = Image.blend(im.convert("L").convert("RGB"), im, 0.75)      # calmer colors, so the accent stays the brightest one
     im = Image.blend(im, tone, style["toned"])
     # a trace of grain: a very soft picture shows bands of color without it
     dust = Image.effect_noise((W, H), 5).convert("RGB")
@@ -501,33 +513,80 @@ def start_hyprlock(plain: bool = False):
         return None
 
 
-def lock() -> int:
-    global patience
-    patience = 0.7
+def claim():
+    """Only one whiteout-lock looks after the lock screen. Returns the open lock file, or None if another one does."""
     LIVE.mkdir(mode=0o700, parents=True, exist_ok=True)
     LIVE.chmod(0o700)
     held = open(LIVE / "lock", "w")
     try:
         fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
-        return 0        # locked already
+        held.close()
+        return None
     os.set_inheritable(held.fileno(), False)
+    return held
+
+
+class Found:
+    """A hyprlock that somebody else started. Looks like a Popen object as far as lock() is concerned."""
+
+    def __init__(self):
+        self.pid = next((int(d.name) for d in Path("/proc").glob("[0-9]*") if self.is_lock(d)), None)
+
+    @staticmethod
+    def is_lock(folder: Path) -> bool:
+        try:
+            return (folder / "comm").read_text() == "hyprlock\n" and folder.stat().st_uid == os.getuid()
+        except OSError:
+            return False
+
+    def poll(self):
+        return None if self.pid and self.is_lock(Path(f"/proc/{self.pid}")) else 0
+
+
+def follow() -> int:
+    """hyprlock runs this when it was started by hand and finds no frost: print a picture now, then grow the frost."""
+    global patience
+    patience = 0.4
+    held = claim()
+    if held is None:
+        return 0
+    pictures = ready_set()
+    if pictures:
+        Screen(pictures).show(0.0, time.time())
+        print(LIVE / "frost-0.jpg", flush=True)
+    else:
+        write("frame", "")
+    held.close()
+    subprocess.Popen([sys.executable, "-I", str(Path(__file__).resolve()), "attend"], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return 0
+
+
+def lock(attend: bool = False) -> int:
+    """Lock, and look after the lock screen until it is unlocked. attend: hyprlock runs already."""
+    global patience
+    patience = 0.7
+    held = claim()
+    if held is None:
+        return 0        # locked already
     # Everything except starting hyprlock is decoration, so nothing here may stop the lock.
     pictures = screen = None
     try:
-        for name in ("frame", "battery", "song", "caps"):
+        for name in () if attend else ("frame", "battery", "song", "caps"):
             (LIVE / name).unlink(missing_ok=True)
         pictures = ready_set()
         if pictures:
             screen = Screen(pictures)
             screen.show(0.0, time.time())
+        else:
+            write("frame", "")
     except Exception as e:
         print(f"whiteout-lock: no frost this time ({e})", file=sys.stderr)
-    locker = start_hyprlock()
+    locker = Found() if attend else start_hyprlock()
     started, tries = time.monotonic(), 0
     growth, turn, inked = None, 0, ""
     try:
-        undim()
         if pictures is None or pictures != set_for(current_mode())[0]:
             spawn_prepare()
     except Exception:
@@ -575,19 +634,22 @@ def lock() -> int:
         time.sleep(0.5)
     for left in LIVE.glob("*frost*"):
         left.unlink(missing_ok=True)
+    (LIVE / "frame").unlink(missing_ok=True)
+    undim()             # normally done already: hypridle does it at the first key or mouse move
     return 0
 
 
 # ------------------------------------------------------------------------------------------------ brightness
 
 def dim() -> int:
-    """Dim the screen, except on the lock screen: there the frost does it."""
+    """Dim the screen to half of what it is now, so it can only get darker. Not on the lock screen: there the frost does it."""
     if subprocess.run(["pidof", "-q", "hyprlock"]).returncode == 0:
         return 0
     flag = runtime() / "whiteout-dimmed"
-    if not flag.exists():
+    now = output(["brightnessctl", "get"])
+    if not flag.exists() and now.isdigit() and int(now) > 1:
         flag.touch()
-        subprocess.run(["brightnessctl", "-q", "-s", "set", "10%"])
+        subprocess.run(["brightnessctl", "-q", "-s", "set", str(int(now) // 2)])
     return 0
 
 
@@ -621,14 +683,14 @@ def preview(args) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="whiteout-lock", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("action", nargs="?", default="lock", choices=("lock", "prepare", "status", "dim", "undim", "preview"))
+    parser.add_argument("action", nargs="?", default="lock", choices=("lock", "prepare", "status", "dim", "undim", "preview", "follow", "attend"))
     parser.add_argument("--at", type=float, default=0.6)
     parser.add_argument("--out", default="frost.png")
     parser.add_argument("--mode", choices=MODES)
     args = parser.parse_args()
     if args.action == "preview":
         return preview(args)
-    return {"lock": lock, "prepare": prepare, "status": status, "dim": dim, "undim": undim}[args.action]()
+    return {"lock": lock, "prepare": prepare, "status": status, "dim": dim, "undim": undim, "follow": follow, "attend": lambda: lock(attend=True)}[args.action]()
 
 
 if __name__ == "__main__":
