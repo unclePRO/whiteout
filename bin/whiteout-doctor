@@ -239,6 +239,29 @@ def check_files(r: Report) -> None:
     else:
         r.warn("kitty does not include the theme colors", f"add to {tilde(kitty)}:  include {STATE}/kitty-colors.conf")
 
+    bashrc = HOME / ".bashrc"
+    if bashrc.is_file() and "# whiteout prompt" in bashrc.read_text():
+        r.ok("kitty prompt is set up in ~/.bashrc")
+    else:
+        r.warn("the Whiteout prompt is not in ~/.bashrc (kitty keeps your normal prompt)", REINSTALL)
+
+    colors = STATE / "kitty-colors.conf"
+    if colors.is_file():
+        found = re.search(r"^background_image\s+(\S.*)$", colors.read_text(), re.M)
+        if found:
+            picture = Path(found.group(1).strip()).expanduser()
+            if picture.is_file():
+                r.ok("kitty ice picture")
+            else:
+                r.warn(f"kitty's ice picture is missing ({tilde(picture)})", REINSTALL)
+        if re.search(r"^include\s+\$WHITEOUT_ICE_CONF\s*$", colors.read_text(), re.M):
+            try:
+                import PIL  # noqa: F401  (only a check that it can be imported)
+                r.ok("ice engine (Pillow) for the random cracks")
+            except ImportError:
+                r.warn("Pillow is not installed, so terminals cannot get their own random cracks",
+                       "sudo dnf install python3-pillow")
+
     if WALLPAPERS.is_dir() and any(p.suffix.lower() in IMAGE_EXT for p in WALLPAPERS.iterdir()):
         r.ok(f"wallpapers in {tilde(WALLPAPERS)}")
     else:

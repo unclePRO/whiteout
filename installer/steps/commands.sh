@@ -31,7 +31,9 @@ commands_run() {
     install_tree "$REPO_DIR/bin" "$INSTALL_HOME/bin" 0755
     install_tree "$REPO_DIR/themes" "$INSTALL_HOME/themes" 0644
     install_tree "$REPO_DIR/wallpapers" "$INSTALL_HOME/wallpapers" 0644
+    install_tree "$REPO_DIR/assets/glass" "$INSTALL_HOME/assets/glass" 0644 # the ice pictures kitty draws
     install_tree "$REPO_DIR/packages" "$INSTALL_HOME/packages" 0644
+    install_tree "$REPO_DIR/shell" "$INSTALL_HOME/shell" 0644 # the prompt kitty's shell loads
   fi
 
   ensure_dir "$BIN_DIR"
