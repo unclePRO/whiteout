@@ -47,13 +47,10 @@ BarButton {
         ? mix(Theme.textMuted, Theme.warning, worst / 0.5)
         : mix(Theme.warning, Theme.danger, (worst - 0.5) / 0.5)
 
-    // Which processor drawing to use: chipA (3 pins a side), chipB (4 pins a side), chipC (solid),
-    // chipD (circuit traces) or chipE (with a little gauge).
-    property string chip: "chipA"
 
     Icon {
         anchors.centerIn: parent
-        name: root.chip
+        name: "chip"
         size: 20
         color: root.tint
     }

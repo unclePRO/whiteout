@@ -2,7 +2,7 @@
 //   Icon { name: "wifi3"; color: Theme.text; size: 18 }
 // The drawings are original SVG paths on a 24 x 24 grid (stroke or fill), kept right here so that
 // nothing else has to be loaded. Names: wifi0..wifi3, wifiOff, ethernet, lock, speaker0..speaker2,
-// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, chipA..chipE.
+// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, chip.
 import QtQuick
 import QtQuick.Shapes
 
@@ -145,32 +145,10 @@ Item {
         check: [
             { d: "M5.5 12.5 l4.5 4.5 l8.5 -9.5" }
         ],
-        chipA: [
+        chip: [
             { d: "M7.7 5.5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v8.6 a2.2 2.2 0 0 1 -2.2 2.2 h-8.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 a2.2 2.2 0 0 1 2.2 -2.2 z" },
             { d: "M10 9.2 h4 a0.8 0.8 0 0 1 0.8 0.8 v4 a0.8 0.8 0 0 1 -0.8 0.8 h-4 a0.8 0.8 0 0 1 -0.8 -0.8 v-4 a0.8 0.8 0 0 1 0.8 -0.8 z" },
             { d: "M8.7 5.5 V2.8 M8.7 18.5 V21.2 M5.5 8.7 H2.8 M18.5 8.7 H21.2 M12 5.5 V2.8 M12 18.5 V21.2 M5.5 12 H2.8 M18.5 12 H21.2 M15.3 5.5 V2.8 M15.3 18.5 V21.2 M5.5 15.3 H2.8 M18.5 15.3 H21.2" }
-        ],
-        chipB: [
-            { d: "M7.7 5.5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v8.6 a2.2 2.2 0 0 1 -2.2 2.2 h-8.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 a2.2 2.2 0 0 1 2.2 -2.2 z" },
-            { d: "M9.8 9 h4.4 a0.8 0.8 0 0 1 0.8 0.8 v4.4 a0.8 0.8 0 0 1 -0.8 0.8 h-4.4 a0.8 0.8 0 0 1 -0.8 -0.8 v-4.4 a0.8 0.8 0 0 1 0.8 -0.8 z" },
-            { d: "M8.4 5.5 V2.8 M8.4 18.5 V21.2 M5.5 8.4 H2.8 M18.5 8.4 H21.2 M10.8 5.5 V2.8 M10.8 18.5 V21.2 M5.5 10.8 H2.8 M18.5 10.8 H21.2 M13.2 5.5 V2.8 M13.2 18.5 V21.2 M5.5 13.2 H2.8 M18.5 13.2 H21.2 M15.6 5.5 V2.8 M15.6 18.5 V21.2 M5.5 15.6 H2.8 M18.5 15.6 H21.2" }
-        ],
-        chipC: [
-            { d: "M7.4 5 h9.2 a2.4 2.4 0 0 1 2.4 2.4 v9.2 a2.4 2.4 0 0 1 -2.4 2.4 h-9.2 a2.4 2.4 0 0 1 -2.4 -2.4 v-9.2 a2.4 2.4 0 0 1 2.4 -2.4 z M9.2 8.4 h5.6 a0.8 0.8 0 0 1 0.8 0.8 v5.6 a0.8 0.8 0 0 1 -0.8 0.8 h-5.6 a0.8 0.8 0 0 1 -0.8 -0.8 v-5.6 a0.8 0.8 0 0 1 0.8 -0.8 z M10.7 10.2 h2.6 a0.5 0.5 0 0 1 0.5 0.5 v2.6 a0.5 0.5 0 0 1 -0.5 0.5 h-2.6 a0.5 0.5 0 0 1 -0.5 -0.5 v-2.6 a0.5 0.5 0 0 1 0.5 -0.5 z", fill: true },
-            { d: "M8.1 2 h1.6 v3.2 h-1.6 z M8.1 18.8 h1.6 v3.2 h-1.6 z M2 8.1 v1.6 h3.2 v-1.6 z M18.8 8.1 v1.6 h3.2 v-1.6 z M11.2 2 h1.6 v3.2 h-1.6 z M11.2 18.8 h1.6 v3.2 h-1.6 z M2 11.2 v1.6 h3.2 v-1.6 z M18.8 11.2 v1.6 h3.2 v-1.6 z M14.3 2 h1.6 v3.2 h-1.6 z M14.3 18.8 h1.6 v3.2 h-1.6 z M2 14.3 v1.6 h3.2 v-1.6 z M18.8 14.3 v1.6 h3.2 v-1.6 z", fill: true }
-        ],
-        chipD: [
-            { d: "M8.2 5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v9.6 a2.2 2.2 0 0 1 -2.2 2.2 h-9.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 z" },
-            { d: "M9.4 8.6 h5.2 a0.8 0.8 0 0 1 0.8 0.8 v5.2 a0.8 0.8 0 0 1 -0.8 0.8 h-5.2 a0.8 0.8 0 0 1 -0.8 -0.8 v-5.2 a0.8 0.8 0 0 1 0.8 -0.8 z" },
-            { d: "M9.8 2.3 V8.6 M12 2.3 V8.6 M14.2 2.3 V8.6 M9.8 15.4 V21.7 M12 15.4 V21.7 M14.2 15.4 V21.7 M2.3 9.8 H8.6 M2.3 12 H8.6 M2.3 14.2 H8.6 M15.4 9.8 H21.7 M15.4 12 H21.7 M15.4 14.2 H21.7" },
-            { d: "M6.85 7.4 a0.55 0.55 0 1 0 1.1 0 a0.55 0.55 0 1 0 -1.1 0 z", fill: true }
-        ],
-        chipE: [
-            { d: "M7.7 5.5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v8.6 a2.2 2.2 0 0 1 -2.2 2.2 h-8.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 a2.2 2.2 0 0 1 2.2 -2.2 z" },
-            { d: "M8.7 5.5 V2.8 M8.7 18.5 V21.2 M5.5 8.7 H2.8 M18.5 8.7 H21.2 M12 5.5 V2.8 M12 18.5 V21.2 M5.5 12 H2.8 M18.5 12 H21.2 M15.3 5.5 V2.8 M15.3 18.5 V21.2 M5.5 15.3 H2.8 M18.5 15.3 H21.2" },
-            { d: "M8.4 14.6 a3.6 3.6 0 0 1 7.2 0" },
-            { d: "M12 14.6 L13.9 11.9" },
-            { d: "M11.3 14.6 a0.7 0.7 0 1 0 1.4 0 a0.7 0.7 0 1 0 -1.4 0 z", fill: true }
         ]
     })
 

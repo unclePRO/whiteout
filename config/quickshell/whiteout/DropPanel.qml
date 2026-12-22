@@ -11,16 +11,16 @@ PopupWindow {
     property bool hoverOnly: false
     property int panelWidth: 280
     property int padding: 12
+    property int gap: 10               // clear space between the bar and the panel (the window is see-through there)
     default property alias content: slot.data
 
     anchor.edges: Edges.Bottom | Edges.Right
     anchor.gravity: Edges.Bottom | Edges.Left
-    anchor.margins.top: 6
     grabFocus: !hoverOnly
     color: "transparent"
     visible: open
     implicitWidth: panelWidth
-    implicitHeight: slot.childrenRect.height + padding * 2
+    implicitHeight: slot.childrenRect.height + padding * 2 + gap
 
     onVisibleChanged: {
         if (visible)
@@ -37,7 +37,10 @@ PopupWindow {
 
     Rectangle {
         id: panel
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            topMargin: root.gap
+        }
         transformOrigin: Item.TopRight
         radius: 10
         // slightly see-through: Hyprland blurs popups, so dropdowns are frosted like the bar

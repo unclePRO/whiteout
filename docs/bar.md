@@ -56,8 +56,6 @@ The chip is one icon for the whole machine. It shows the worst of three readings
 
 The temperature limits are higher than you might expect. Modern laptop processors are rated for around 100 °C and often sit in the 80s under heavy load, so 80 °C is normal work, not a problem. Change the limits at the top of `CpuButton.qml` (`cpuWarn`, `cpuCrit`, `ramWarn`, `ramCrit`, `tempWarn`, `tempCrit`).
 
-There are five drawings of the chip. Switch by changing one word in `CpuButton.qml`: `property string chip: "chipA"` (`chipA` to `chipE`).
-
 ## Notifications
 
 Whiteout's bar is the notification daemon, so there is no separate program such as mako.
