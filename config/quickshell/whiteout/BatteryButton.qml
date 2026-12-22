@@ -1,5 +1,7 @@
 // Battery icon with a fill level (and a bolt while charging). It hides itself on a desktop.
-// Click for the percentage, time left, health and the power mode.
+// Click for the percentage, time left, health, the screen brightness and the power mode.
+import Quickshell
+import Quickshell.Io
 import Quickshell.Services.UPower
 import QtQuick
 
@@ -71,7 +73,38 @@ BarButton {
         }
     }
 
-    onClicked: panel.open = !panel.open
+    // ---- screen brightness (hidden when brightnessctl finds no backlight, e.g. on a desktop)
+    property real brightness: 0.5
+    property bool hasBrightness: false
+
+    Process {
+        id: readBrightness
+        running: true
+        command: ["brightnessctl", "-m"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                // one line: device,class,current,percent%,max
+                const f = text.trim().split(",");
+                if (f.length >= 5 && !isNaN(parseInt(f[3]))) {
+                    root.hasBrightness = true;
+                    root.brightness = parseInt(f[3]) / 100;
+                }
+            }
+        }
+    }
+
+    // while the slider moves, send the new value at most about 12 times a second
+    Timer {
+        id: sendBrightness
+        interval: 80
+        onTriggered: Quickshell.execDetached(["brightnessctl", "set", Math.max(1, Math.round(root.brightness * 100)) + "%"])
+    }
+
+    onClicked: {
+        panel.open = !panel.open;
+        if (panel.open)
+            readBrightness.running = true;
+    }
 
     DropPanel {
         id: panel
@@ -131,6 +164,52 @@ BarButton {
                     color: Theme.text
                     font.pixelSize: 12
                     font.bold: true
+                }
+            }
+
+            Item {
+                visible: root.hasBrightness
+                width: parent.width
+                height: 26
+
+                Icon {
+                    id: sunIcon
+                    anchors {
+                        left: parent.left
+                        verticalCenter: parent.verticalCenter
+                    }
+                    name: "sun"
+                    size: 16
+                    color: Theme.text
+                }
+
+                Slider {
+                    anchors {
+                        left: sunIcon.right
+                        leftMargin: 10
+                        right: brightPct.left
+                        rightMargin: 8
+                        verticalCenter: parent.verticalCenter
+                    }
+                    value: root.brightness
+                    maximum: 1
+                    onMoved: v => {
+                        root.brightness = Math.max(0.01, v);
+                        sendBrightness.restart();
+                    }
+                }
+
+                Text {
+                    id: brightPct
+                    width: 34
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                    }
+                    horizontalAlignment: Text.AlignRight
+                    text: Math.round(root.brightness * 100) + "%"
+                    color: Theme.textMuted
+                    font.pixelSize: 12
                 }
             }
 

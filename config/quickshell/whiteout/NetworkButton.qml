@@ -16,10 +16,16 @@ BarButton {
         return model ? Array.from(model.values) : [];
     }
 
+    // ConnectionState values (Quickshell.Networking). The enum name itself does not resolve in the real
+    // Quickshell 0.3 ("ConnectionState is not defined"), so the numbers are used: Connecting=1, Connected=2.
+    readonly property int stConnected: 2
+    readonly property int stConnecting: 1
+    readonly property int secOpen: WifiSecurityType.Open
+
     readonly property var devices: list(Networking.devices)
     readonly property var wiredDevices: devices.filter(d => d.type === DeviceType.Wired)
     readonly property var wifiDevice: devices.find(d => d.type === DeviceType.Wifi) ?? null
-    readonly property bool wiredUp: wiredDevices.some(d => d.state === ConnectionState.Connected)
+    readonly property bool wiredUp: wiredDevices.some(d => d.state === root.stConnected)
     readonly property var wifiNetworks: wifiDevice
         ? list(wifiDevice.networks).sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
         : []
@@ -131,7 +137,7 @@ BarButton {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 16
                         name: "ethernet"
-                        color: wiredRow.modelData.state === ConnectionState.Connected ? Theme.text : Theme.textMuted
+                        color: wiredRow.modelData.state === root.stConnected ? Theme.text : Theme.textMuted
                     }
                     Text {
                         anchors {
@@ -148,8 +154,8 @@ BarButton {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
                         }
-                        text: wiredRow.modelData.state === ConnectionState.Connected ? "Connected" : "No cable"
-                        color: wiredRow.modelData.state === ConnectionState.Connected ? Theme.success : Theme.textMuted
+                        text: wiredRow.modelData.state === root.stConnected ? "Connected" : "No cable"
+                        color: wiredRow.modelData.state === root.stConnected ? Theme.success : Theme.textMuted
                         font.pixelSize: 12
                     }
                 }
@@ -187,7 +193,7 @@ BarButton {
                     width: parent.width
                     spacing: 4
 
-                    readonly property bool secured: modelData.security !== WifiSecurityType.Open
+                    readonly property bool secured: modelData.security !== root.secOpen
 
                     BarButton {
                         width: parent.width
@@ -236,7 +242,7 @@ BarButton {
                             }
                             spacing: 6
                             Text {
-                                visible: net.modelData.connected || net.modelData.state === ConnectionState.Connecting
+                                visible: net.modelData.connected || net.modelData.state === root.stConnecting
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: net.modelData.connected ? "Connected" : "Connecting…"
                                 color: net.modelData.connected ? Theme.success : Theme.textMuted
