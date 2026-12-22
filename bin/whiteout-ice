@@ -14,13 +14,15 @@ saver power mode there are no pictures at all, only kitty's plain blur. Everythi
 (python3-pillow); without it the terminals use the stored pictures in assets/glass instead.
 
 Colors and strength come from the "ice" part of the palette (themes/white.json, themes/black.json):
-  "glass": { ..., "ice": { "crack", "glow", "shade", "frost", "tint", "spec": colors,
+  "glass": { ..., "ice": { "crack", "glow", "shade", "frost", "tint", "spec", "body": colors,
                            "strength": 0.2 .. 1.5   how strong the cracks are (lower = quieter),
                            "plates": 0 .. 4         how visible the lighter and darker pieces of ice are,
-                           "sheen": 0 .. 2          the glass shine: bright rim, inner glow, reflections } }
+                           "sheen": 0 .. 2          how strong the light in the glass is,
+                           "pane": 0 .. 0.6         how solid the pane itself is (its color is "body") } }
 """
 import argparse
 import fcntl
+import hashlib
 import json
 import math
 import os
@@ -35,12 +37,15 @@ from stat import S_ISDIR
 
 MODES = ("white", "black")
 SIZE = (1700, 1500)       # the picture is stretched to the terminal window, so it is nearly square
+LOOK = 3                  # raise this when the drawing code changes, so pictures drawn the old way are thrown away
 POOL_TARGET = 3           # pictures kept ready for the next terminals (each one has a white and a black version)
 
 # What the ice looks like when the palette says nothing. Colors are #RRGGBB.
 DEFAULT_ICE = {
-    "white": {"crack": "#FFFFFF", "glow": "#86BFEF", "shade": "#18527F", "frost": "#E4F2FF", "tint": "#BCDDF7", "spec": "#FFFFFF", "strength": 1.15, "plates": 0.7, "sheen": 1.0},
-    "black": {"crack": "#9FC9D6", "glow": "#2A9D8F", "shade": "#000000", "frost": "#6FA8B8", "tint": "#0B2A16", "spec": "#E8FFF2", "strength": 0.5, "plates": 1.1, "sheen": 0.6},
+    "white": {"crack": "#FFFFFF", "glow": "#86BFEF", "shade": "#18527F", "frost": "#F2F9FF", "tint": "#A9CDEA", "spec": "#FFFFFF",
+              "body": "#C2D8E8", "pane": 0.30, "strength": 1.15, "plates": 0.7, "sheen": 1.0},
+    "black": {"crack": "#9FC9D6", "glow": "#2A9D8F", "shade": "#000000", "frost": "#5F9AA6", "tint": "#163A3C", "spec": "#D6F2EC",
+              "body": "#0A1412", "pane": 0.10, "strength": 0.5, "plates": 1.1, "sheen": 1.0},
 }
 
 
@@ -383,6 +388,103 @@ def smooth(edge0: float, edge1: float, x: float) -> float:
     return t * t * (3 - 2 * t)
 
 
+def srgb_to_linear(v: float) -> float:
+    v /= 255.0
+    return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+
+
+class Clouds:
+    """Smooth random shapes: a few layers of soft noise, big ones first. value() is about 0..1, 0.5 on average."""
+
+    def __init__(self, rnd: random.Random, cells: float, layers: int = 3):
+        self.layers = []
+        for i in range(layers):
+            n = int(cells * 2 ** i) + 3
+            self.layers.append((cells * 2 ** i, n, [rnd.random() for _ in range(n * n)], 0.55 ** i))
+        self.total = sum(layer[3] for layer in self.layers)
+
+    def value(self, x: float, y: float) -> float:
+        total = 0.0
+        for scale, n, grid, weight in self.layers:
+            fx, fy = min(max(x, 0.0), 1.0) * scale, min(max(y, 0.0), 1.0) * scale
+            i, j = int(fx), int(fy)
+            fx, fy = fx - i, fy - j
+            fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+            k = j * n + i
+            top = grid[k] + (grid[k + 1] - grid[k]) * fx
+            low = grid[k + n] + (grid[k + n + 1] - grid[k + n]) * fx
+            total += (top + (low - top) * fy) * weight
+        return total / self.total
+
+
+def paint_light(size: tuple, seed: int, style: dict):
+    """The pane of glass itself: soft light, a brighter edge and frost, different in every picture.
+
+    kitty mixes colors in linear light, where one step of a nearly clear pixel is a big jump on a dark window: a soft
+    glow drawn as "white, a little see-through" comes out as visible stripes. So the pane has one even opacity ("pane")
+    and the light is in its COLOR, which has enough steps to stay smooth.
+    """
+    from PIL import Image
+
+    rnd = random.Random(seed ^ 0x11647)
+    W, H = size
+    w, h = max(24, W // 14), max(24, H // 14)
+    aspect = W / H
+    sheen = float(style.get("sheen", 1.0))
+    strength = float(style.get("strength", 1.0))
+    body, spec, frost, tint = ([srgb_to_linear(v) for v in hex_rgb(style[k])] for k in ("body", "spec", "frost", "tint"))
+
+    bend, patches, grain = Clouds(rnd, 2.2, 2), Clouds(rnd, 2.6, 4), Clouds(rnd, 11, 3)
+    # Where the light comes in: one or two places on the border, anywhere, each with its own size, shape and strength.
+    lamps = []
+    for i in range(rnd.choice((1, 2, 2))):
+        side, along = rnd.choice(("top", "top", "left", "right", "right", "bottom")), rnd.uniform(0.05, 0.95)
+        off = rnd.uniform(-0.12, 0.10)
+        x, y = {"top": (along, off), "bottom": (along, 1 - off), "left": (off, along), "right": (1 - off, along)}[side]
+        turn = rnd.uniform(0, math.pi)
+        lamps.append((x, y, math.cos(turn), math.sin(turn), rnd.uniform(0.26, 0.62), rnd.uniform(0.18, 0.40),
+                      rnd.uniform(0.55, 1.0) if i == 0 else rnd.uniform(0.2, 0.55)))
+    # The edge catches light unevenly: strong on some stretches of the border, almost nothing on others.
+    waves = [(rnd.randint(1, 5), rnd.uniform(0, 2 * math.pi), rnd.uniform(0.4, 1.0)) for _ in range(4)]
+    power = sum(a for _, _, a in waves)
+
+    pixels = []
+    for j in range(h):
+        y = (j + 0.5) / h
+        for i in range(w):
+            x = (i + 0.5) / w
+            bx = x + (bend.value(x, y) - 0.5) * 0.34          # bend the space a little, so no glow is a clean circle
+            by = y + (bend.value(y, 1 - x) - 0.5) * 0.34
+            cloud = patches.value(x, y)
+            light = 0.0
+            for lx, ly, c, s, long, wide, bright in lamps:
+                dx, dy = (bx - lx) * aspect, by - ly
+                a, b = (dx * c + dy * s) / long, (dy * c - dx * s) / wide
+                light += bright * math.exp(-(a * a + b * b))
+            light *= smooth(0.18, 0.82, cloud) * 1.25 + 0.12
+            d = min(x * aspect, (1 - x) * aspect, y, 1 - y)   # distance to the border (1 = the height)
+            angle = math.atan2(y - 0.5, x - 0.5)
+            edge = 0.5 + 0.5 * sum(a * math.sin(n * angle + t) for n, t, a in waves) / power
+            edge = 0.10 + 0.90 * smooth(0.25, 0.80, edge)
+            light += edge * (0.75 * math.exp(-d / 0.008) + 0.30 * math.exp(-d / 0.035))
+            light = min(1.0, light * sheen * 0.50)
+            haze = math.exp(-d / 0.055) * smooth(0.36, 0.74, 0.55 * grain.value(x, y) + 0.45 * cloud)
+            haze = min(1.0, haze * 0.62 * strength)
+            cold = math.exp(-d / 0.11) * 0.42 * min(1.0, strength)
+            pixel = []
+            for k in range(3):
+                v = body[k] + (tint[k] - body[k]) * cold
+                v += (frost[k] - v) * haze
+                v += (spec[k] - v) * light
+                pixel.append(int(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055) + 0.5))
+            pixels.append(tuple(pixel))
+    pane = Image.new("RGB", (w, h))
+    pane.putdata(pixels)
+    pane = pane.resize((W, H), Image.BICUBIC).convert("RGBA")
+    pane.putalpha(int(255 * float(style.get("pane", 0.12))))
+    return pane
+
+
 def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
     """Draw one picture. Returns a Pillow image (RGBA, see-through in the middle)."""
     from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -393,7 +495,6 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
     strength = float(style.get("strength", 1.0))
     plates = float(style.get("plates", 1.0))   # how visible the plates of ice are (the lighter and darker pieces)
     g = build_cracks(W, H, seed)
-    rnd = random.Random(seed ^ 0x5EED)
 
     def layer(color, mask, alpha):
         """A flat color that shows through `mask`, at `alpha` (0..1)."""
@@ -424,17 +525,13 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
     # how far each point is from the border, smooth and small: it keeps the middle of the glass clear
     sw, sh = max(8, W // 12), max(8, H // 12)
     near = Image.new("L", (sw, sh))
-    frost_near = Image.new("L", (sw, sh))
-    near_px, frost_px = [], []
+    near_px = []
     for j in range(sh):
         for i in range(sw):
             d = min(i + 0.5, sw - i - 0.5, j + 0.5, sh - j - 0.5) * (W / sw)
             near_px.append(int(255 * (1 - smooth(0.05 * g.m, 0.32 * g.m, d))))
-            frost_px.append(int(255 * (1 - smooth(0.0, 0.20 * g.m, d)) ** 1.3))
     near.putdata(near_px)
-    frost_near.putdata(frost_px)
     near = near.resize((W, H), Image.BICUBIC)
-    frost_near = frost_near.resize((W, H), Image.BICUBIC)
 
     # --- the layers, each as a mask
     core = stroke((W * S, H * S), S, LEVEL_WIDTH, LEVEL_VALUE).resize((W, H), Image.BOX)
@@ -453,66 +550,6 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
     plates_light = ImageChops.multiply(plates_light.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
     plates_dark = ImageChops.multiply(plates_dark.filter(ImageFilter.GaussianBlur(2.0)).resize((W, H), Image.BICUBIC), near)
 
-    # frost: a patchy haze along the border
-    nw, nh = W // 8, H // 8
-    haze = random.Random(seed ^ 0xF905)   # (Image.effect_noise cannot be seeded: drawing the haze here keeps "same seed, same picture")
-    noise = Image.frombytes("L", (nw, nh), bytes(min(255, max(0, int(haze.gauss(128, 90)))) for _ in range(nw * nh)))
-    noise = noise.filter(ImageFilter.GaussianBlur(2.0))
-    noise = noise.point([max(0, min(255, int((v - 100) * 2.6))) for v in range(256)]).resize((W, H), Image.BICUBIC)
-    frost = ImageChops.multiply(frost_near, noise)
-
-    # --- the Minecraft-glass frame: a thin bright rim, a fainter line a little inside it, bright corners, two glints
-    frame = Image.new("L", (W * S, H * S), 0)
-    df = ImageDraw.Draw(frame)
-    inset = 14 * g.u
-    for (x0, y0, x1, y1) in ((inset, inset, W - inset, inset), (W - inset, inset, W - inset, H - inset),
-                              (W - inset, H - inset, inset, H - inset), (inset, H - inset, inset, inset)):
-        length = math.hypot(x1 - x0, y1 - y0)
-        pos = 0.0
-        while pos < length:   # a line with small gaps, as if it were worn
-            seg = rnd.uniform(60, 260)
-            a, b = pos / length, min(1.0, (pos + seg) / length)
-            df.line([((x0 + (x1 - x0) * a) * S, (y0 + (y1 - y0) * a) * S), ((x0 + (x1 - x0) * b) * S, (y0 + (y1 - y0) * b) * S)],
-                    fill=120, width=2)
-            pos += seg + rnd.uniform(8, 40)
-    rim = Image.new("L", (W * S, H * S), 0)
-    dr = ImageDraw.Draw(rim)
-    dr.rectangle([2 * S, 2 * S, (W - 3) * S, (H - 3) * S], outline=255, width=2 * S)
-    arm = 46 * g.u
-    for cx, cy, sx, sy in ((6, 6, 1, 1), (W - 7, 6, -1, 1), (6, H - 7, 1, -1), (W - 7, H - 7, -1, -1)):
-        dr.line([(cx * S, cy * S), ((cx + sx * arm) * S, cy * S)], fill=255, width=4 * S)
-        dr.line([(cx * S, cy * S), (cx * S, (cy + sy * arm) * S)], fill=255, width=4 * S)
-    frame = frame.resize((W, H), Image.BOX)
-    rim = rim.resize((W, H), Image.BOX)
-    glints = Image.new("L", (W // 2, H // 2), 0)
-    dg = ImageDraw.Draw(glints)
-    for corner in rnd.sample([(1, 0), (0, 1), (1, 1)], 2):   # not the top-left corner: the text is there
-        base_x = (W * 0.5 - 360 * g.u) if corner[0] else 0
-        base_y = (H * 0.5 - 120 * g.u) if corner[1] else 0
-        for off, wid, val in ((0, 44, 255), (70, 16, 200)):
-            x0 = base_x + (40 + off) * g.u
-            dg.polygon([(x0, base_y + 20 * g.u), (x0 + wid * g.u, base_y + 20 * g.u),
-                        (x0 + wid * g.u - 150 * g.u, base_y + 170 * g.u), (x0 - 150 * g.u, base_y + 170 * g.u)], fill=val)
-    glints = glints.filter(ImageFilter.GaussianBlur(1.2)).resize((W, H), Image.BICUBIC)
-    glints = ImageChops.multiply(glints, frost_near)
-
-    # --- iOS-style glass: lit from the top left. A thin bright rim that is strongest along the top and left edges,
-    # a soft band of light just inside the edge (the glass bends the light there), and two faint diagonal reflections.
-    lit = Image.new("L", (sw, sh))
-    lit.putdata([int(255 * (1 - 0.78 * ((i + 0.5) / sw * 0.5 + (j + 0.5) / sh * 0.5))) for j in range(sh) for i in range(sw)])
-    lit = lit.resize((W, H), Image.BICUBIC)
-    spec = Image.new("L", (W * S, H * S), 0)
-    ImageDraw.Draw(spec).rectangle([S, S, (W - 2) * S, (H - 2) * S], outline=255, width=3 * S)
-    spec = ImageChops.multiply(spec.resize((W, H), Image.BOX), lit)
-    lens = Image.new("L", (W // 2, H // 2), 0)
-    ImageDraw.Draw(lens).rectangle([5, 5, W // 2 - 6, H // 2 - 6], outline=255, width=9)
-    lens = ImageChops.multiply(lens.filter(ImageFilter.GaussianBlur(6)).resize((W, H), Image.BICUBIC), lit)
-    reflect = Image.new("L", (sw, sh))
-    reflect.putdata([int(255 * min(1.0, 0.8 * math.exp(-(((i + 0.5) / sw * 0.55 + (j + 0.5) / sh * 0.45 - 0.20) / 0.06) ** 2)
-                                    + 0.5 * math.exp(-(((i + 0.5) / sw * 0.55 + (j + 0.5) / sh * 0.45 - 0.33) / 0.02) ** 2)))
-                     for j in range(sh) for i in range(sw)])
-    reflect = reflect.resize((W, H), Image.BICUBIC)
-
     # tiny four-point glints where cracks cross
     sparks = Image.new("L", (W * S, H * S), 0)
     ds = ImageDraw.Draw(sparks)
@@ -522,26 +559,16 @@ def render(mode: str, seed: int, size: tuple = SIZE, style: dict = None):
         ds.ellipse([(x - 1.6) * S, (y - 1.6) * S, (x + 1.6) * S, (y + 1.6) * S], fill=255)
     sparks = ImageChops.multiply(sparks.resize((W, H), Image.BOX), near)
 
-    # --- put them together, back to front
+    # --- put them together, back to front: the pane of glass, then the ice in it
     s = strength
-    k = float(style.get("sheen", 1.0))
-    spec_color = style.get("spec", style["crack"])
-    out = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    out = paint_light(size, seed, style)
     for flat in (
-        layer(spec_color, reflect, 0.055 * k),
-        layer(spec_color, lens, 0.10 * k),
-        layer(style["tint"], frost_near, 0.16 * s),
-        layer(style["frost"], frost, 0.26 * s),
         layer(style["shade"], plates_dark, 0.12 * s * plates),
         layer(style["frost"], plates_light, 0.10 * s * plates),
         layer(style["glow"], glow, 0.20 * s),
         layer(style["shade"], shade, 0.30 * s),
         layer(style["crack"], core, 0.66 * s),
-        layer(style["crack"], rim, 0.34 * s),
-        layer(style["crack"], frame, 0.14 * s),
-        layer(style["frost"], glints, 0.12 * s),
         layer(style["crack"], sparks, 0.60 * s),
-        layer(spec_color, spec, 0.60 * k),
     ):
         out = Image.alpha_composite(out, flat)
     return out
@@ -635,6 +662,37 @@ def take_from_pool():
     for mode in MODES:
         os.replace(pool_path(seed, mode), live_path(seed, mode))
     return seed
+
+
+def refresh_look() -> bool:
+    """Throw away pictures drawn with an older look (a new version, or an edited palette). Hold the lock.
+
+    Returns whether the look changed: then open terminals need new pictures too."""
+    stamp = hashlib.sha1(json.dumps([LOOK, [ice_style(m) for m in MODES]], sort_keys=True).encode()).hexdigest()[:12]
+    note = cache_dir() / "look"
+    try:
+        if note.read_text().strip() == stamp:
+            return False
+    except OSError:
+        pass
+    for f in (cache_dir() / "pool").glob("*.png") if (cache_dir() / "pool").is_dir() else ():
+        f.unlink(missing_ok=True)
+    write_text(note, stamp + "\n")
+    return True
+
+
+def sync_glass(saver: bool) -> None:
+    """Battery saver: plain blur instead of liquid glass behind the windows (config/hypr/modules/look.lua reads the file)."""
+    note = state_dir() / "glass-lite"
+    if saver == note.exists():
+        return
+    if saver:
+        write_text(note, "Battery saver is on: look.lua uses the plain blur. whiteout-ice removes this file again.\n")
+    else:
+        note.unlink(missing_ok=True)
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        kind = "kawase" if saver else "acrylic"
+        run(["hyprctl", "eval", 'hl.config({ decoration = { blur = { variant = "%s" } } })' % kind])
 
 
 def ensure_live(seed: str, mode: str) -> None:
@@ -781,6 +839,7 @@ def terminal(kitty_args: list) -> None:
         held = lock("ice.lock", 1.0)
         if held:
             try:
+                refresh_look()
                 seed = None if saver else take_from_pool()
                 if seed is None and not saver and have_pillow():
                     seed = new_seed()   # nothing was ready: draw one now (this takes a moment, but only this once)
@@ -801,15 +860,17 @@ def cmd_sync(args) -> int:
     """Make every terminal's picture right for the current mode and power profile."""
     mode, saver = current_mode(), power_profile(args.profile or "") == "power-saver"
     changed = False
+    sync_glass(saver)
     held = lock("ice.lock", 20.0)
     if not held:
         print("whiteout-ice: another sync is busy, try again", file=sys.stderr)
         return 1
     try:
+        fresh = refresh_look()
         prune()
         pillow = have_pillow()
         for pid, f in instances():
-            seed = seed_in(f)
+            seed = None if fresh and pillow and not saver else seed_in(f)
             if not saver and pillow:
                 if seed is None:
                     seed = take_from_pool() or new_seed()
@@ -843,6 +904,7 @@ def cmd_fill(args) -> int:
         held = lock("ice.lock", 20.0)
         if held:
             try:
+                refresh_look()
                 prune()
             finally:
                 held.close()
