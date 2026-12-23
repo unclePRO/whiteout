@@ -50,6 +50,7 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | --- | --- |
 | a program that the config or a script runs | add `package command` to a list in `packages/`, then run `python3 installer/audit.py` |
 | a file under `config/hypr` or `config/quickshell` | nothing, the whole folder is copied |
+| an example for the user's own settings | a file in `config/hypr-user`. `install_once` creates it in `~/.config/hypr/user` and never replaces it, so people who have it do not get later examples |
 | a font | put it in `assets/fonts` with its license; nothing else |
 | a script in `bin/` | nothing, it gets a launcher automatically |
 | a file that `whiteout-theme` renders | a template in `themes/templates/` and a line in `themes/targets.json` |
@@ -59,7 +60,7 @@ Lists: `copr.list` and `fedora.list` are required, `optional.list` is skipped by
 
 Rules for steps:
 
-- Touch files in the home folder only through `lib/files.sh` (`install_file`, `install_tree`, `ensure_line`, `claim_generated`, `gset`). They back up, record, and respect `--dry-run`.
+- Touch files in the home folder only through `lib/files.sh` (`install_file`, `install_tree`, `install_once`, `ensure_line`, `claim_generated`, `gset`). They back up, record, and respect `--dry-run`.
 - Run anything else through `run`, so a dry run prints it instead of doing it.
 - Scripts run with `set -e`: never write `((x++))`, and never end a function with `[[ ... ]] && command`.
 - Run `shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh` before committing.
@@ -70,6 +71,5 @@ Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `
 
 ## Not covered yet
 
-- The full-screen power menu
 - A choice of default file manager (Super+E opens Dolphin for now)
 - Real wallpapers and screenshots

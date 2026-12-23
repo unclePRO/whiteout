@@ -117,7 +117,7 @@ def lua_sources() -> list:
                 programs[key] = value
                 out.append((value, f"{prog_file.relative_to(ROOT)} ({key})"))
     for path in sorted((ROOT / "config").rglob("*.lua")):
-        text = path.read_text()
+        text = re.sub(r"(?m)^\s*--.*$", "", path.read_text())      # examples that are switched off do not count
         for snippet in re.findall(r'exec_cmd\(\s*"((?:[^"\\]|\\.)*)"', text):
             out.append((snippet.replace('\\"', '"'), str(path.relative_to(ROOT))))
     return out

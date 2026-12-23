@@ -133,7 +133,7 @@ uninstall_run() {
 
   while IFS=$'\t' read -r kind a b; do
     case $kind in
-      sum) U_SUM[$a]=$b ;;
+      sum | user) U_SUM[$a]=$b ;;
       gen) U_GEN[$a]=1 ;;
     esac
   done < "$MANIFEST"

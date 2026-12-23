@@ -355,7 +355,14 @@ def screen_off_after(text: str = None):
             text = (CONFIG / "hypr" / "hypridle.conf").read_text()
         except OSError:
             return None
+        try:                    # your own times (hypridle.conf loads them at its "source" line)
+            mine = (CONFIG / "hypr" / "user" / "idle.conf").read_text()
+            text = re.sub(r"(?m)^source\s*=.*$", lambda _: mine, text, count=1)
+        except OSError:
+            pass
     text = re.sub(r"(?m)(^|\s)#.*$", "", text)
+    times = dict(re.findall(r"(?m)^\s*\$(\w+)\s*=\s*(\d+)\s*$", text))
+    text = re.sub(r"\$(\w+)", lambda m: times.get(m.group(1), m.group(0)), text)
     found = []
     for block in re.findall(r"(?ms)^\s*listener\s*\{(.*?)^\s*\}", text):
         seconds = re.search(r"(?m)^\s*timeout\s*=\s*(\d+)", block)
