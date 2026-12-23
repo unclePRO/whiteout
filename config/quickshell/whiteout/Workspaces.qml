@@ -1,5 +1,6 @@
 // Workspace numbers. Hyprland only keeps workspaces that have windows, plus the one you are on,
 // so listing the workspaces it reports shows "occupied + active". Click a number to go there.
+// The one you are on has the accent color; orange means a window there wants your attention.
 import Quickshell.Hyprland
 import QtQuick
 
@@ -31,22 +32,6 @@ Row {
                 color: ws.modelData.focused ? Theme.barAccent : (ws.modelData.urgent ? Theme.barWarning : Theme.barMuted)
                 Behavior on color {
                     ColorAnimation { duration: 150 }
-                }
-            }
-
-            // marker above the number you are on (the font's drips hang below the digits)
-            Rectangle {
-                anchors {
-                    horizontalCenter: parent.horizontalCenter
-                    top: parent.top
-                    topMargin: 1
-                }
-                height: 2
-                radius: 1
-                width: ws.modelData.focused ? 12 : 0
-                color: Theme.barAccent
-                Behavior on width {
-                    NumberAnimation { duration: 180; easing.type: Easing.OutBack }
                 }
             }
         }

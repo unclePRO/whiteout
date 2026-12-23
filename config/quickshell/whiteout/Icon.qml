@@ -3,7 +3,7 @@
 // The drawings are original SVG paths on a 24 x 24 grid (stroke or fill), kept right here so that
 // nothing else has to be loaded. Names: wifi0..wifi3, wifiOff, ethernet, lock, speaker0..speaker2,
 // speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, plus, trash, chevronRight, leaf, scale, gauge, chip,
-// power, restart, logout, rockhopper, rockhopperGlow.
+// power, restart, logout, rockhopper, rockhopperGlow, note.
 import QtQuick
 import QtQuick.Shapes
 
@@ -175,6 +175,11 @@ Item {
         ],
         rockhopperGlow: [
             { d: "M12.8 9.4 L17.4 6 L23.9 1.2 L21.2 5.4 L24 6 L20.4 8 L22.8 10 L17.8 9.3 L14.2 11 Z M11.2 9.4 L6.6 6 L0.1 1.2 L2.8 5.4 L0 6 L3.6 8 L1.2 10 L6.2 9.3 L9.8 11 Z M12 11.6 L13.4 15.4 L12 19.4 L10.6 15.4 Z", fill: true }
+        ],
+        note: [
+            { d: "M9.2 17.6 V5.6 L18.8 3.6 V15.6" },
+            { d: "M9.2 17.6 a2.7 2.2 0 1 1 -5.4 0 a2.7 2.2 0 1 1 5.4 0 z", fill: true },
+            { d: "M18.8 15.6 a2.7 2.2 0 1 1 -5.4 0 a2.7 2.2 0 1 1 5.4 0 z", fill: true }
         ],
         power: [
             { d: "M12 3.5 V11.5" },

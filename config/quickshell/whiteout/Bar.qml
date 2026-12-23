@@ -1,6 +1,6 @@
 // The top bar: a thin full-width strip of dark glass with a line of light along the bottom and a soft shadow under it.
 // White mode: deep glacier water under a rim of ice. Black mode: the same strip, nearly black, with a dim teal rim.
-//   left: logo menu, workspaces     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
+//   left: logo menu, workspaces, the song that is playing     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
 // It is slightly see-through (Theme.barOpacity), so Hyprland's glass behind it shows a little.
 import Quickshell
 import Quickshell.Wayland
@@ -119,20 +119,33 @@ PanelWindow {
 
     // ---- left
     Row {
+        id: left
         anchors {
             left: body.left
             leftMargin: 6
             verticalCenter: body.verticalCenter
         }
-        spacing: 8
+        spacing: 16
 
         LogoButton {}
 
         Workspaces {}
     }
 
+    NowPlaying {
+        anchors {
+            left: left.right
+            leftMargin: 22 - hoverPad       // 22 px of clear space between the numbers and the cover
+            top: body.top
+        }
+        height: Theme.barHeight
+        barWindow: bar
+        maxWidth: clock.x - left.x - left.width - 22 - 16     // never into the clock
+    }
+
     // ---- middle
     Clock {
+        id: clock
         anchors.centerIn: body
     }
 

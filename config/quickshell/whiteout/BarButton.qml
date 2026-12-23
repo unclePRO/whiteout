@@ -11,6 +11,11 @@ Item {
     property bool onBar: false         // true for the buttons on the bar itself, false inside menus
     readonly property color tone: onBar ? Theme.barAccent : Theme.accent
     property real cornerRadius: Theme.radius
+    // How far the mouse area goes beyond the button. On the bar it fills the bar's full height, so a button also works
+    // with the pointer pushed against the top of the screen, which is where it usually lands.
+    property int reachY: onBar ? Math.ceil((Theme.barHeight - height) / 2) : 0
+    property int reachLeft: 0
+    property int reachRight: 0
     default property alias content: slot.data
 
     signal clicked()
@@ -63,13 +68,19 @@ Item {
 
     MouseArea {
         id: area
-        anchors.fill: parent
+        anchors {
+            fill: parent
+            topMargin: -root.reachY
+            bottomMargin: -root.reachY
+            leftMargin: -root.reachLeft
+            rightMargin: -root.reachRight
+        }
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onPressed: mouse => {
-            ripple.cx = mouse.x;
-            ripple.cy = mouse.y;
+            ripple.cx = mouse.x - root.reachLeft;
+            ripple.cy = mouse.y - root.reachY;
             rippleAnim.restart();
         }
         onClicked: mouse => {

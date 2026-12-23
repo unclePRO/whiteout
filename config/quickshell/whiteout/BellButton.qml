@@ -6,6 +6,7 @@ import QtQuick
 BarButton {
     id: root
     onBar: true
+    reachRight: 6           // into the corner of the screen
 
     width: 30
     height: 26
