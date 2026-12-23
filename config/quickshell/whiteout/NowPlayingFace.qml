@@ -28,7 +28,7 @@ Item {
         return (h > 0 ? h + ":" + two(m) : m) + ":" + two(s % 60);
     }
 
-    // the pane, only for the card
+    // The pane, only for the card, in the bar's own colours. In the bar there is none: cover and words sit right on the bar.
     Rectangle {
         anchors.fill: parent
         visible: root.solid
@@ -43,8 +43,9 @@ Item {
     Rectangle {
         id: pane
         anchors.fill: parent
+        visible: root.solid
         radius: root.mix(Theme.radius, 12)
-        color: root.edge(0.06)
+        color: "transparent"
         border.width: 1
         border.color: root.edge(root.mix(0.10, 0.24))
     }
