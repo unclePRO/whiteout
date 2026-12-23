@@ -21,7 +21,6 @@ python3                       python3
 python3-pillow
 fontconfig                    fc-cache
 jetbrains-mono-fonts
-fedora-logos
 adw-gtk3-theme
 papirus-icon-theme
 papirus-icon-theme-light

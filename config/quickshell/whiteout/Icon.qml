@@ -3,7 +3,7 @@
 // The drawings are original SVG paths on a 24 x 24 grid (stroke or fill), kept right here so that
 // nothing else has to be loaded. Names: wifi0..wifi3, wifiOff, ethernet, lock, speaker0..speaker2,
 // speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, plus, trash, chevronRight, leaf, scale, gauge, chip,
-// power, restart, logout.
+// power, restart, logout, rockhopper, rockhopperGlow.
 import QtQuick
 import QtQuick.Shapes
 
@@ -165,6 +165,16 @@ Item {
             { d: "M3.8 17.5 A8.2 8.2 0 1 1 20.2 17.5" },
             { d: "M12 17.5 L16.5 10" },
             { d: "M10.8 17.5 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 z", fill: true }
+        ],
+        // The Whiteout logo in the bar: a rockhopper penguin. Its spiked brows and beak are a second icon, so they can
+        // glow in the accent color.
+        rockhopper: [
+            { d: "M12 1.2 C15.8 1.2 18.6 2.8 19.9 4 L17 5.2 L12 8.6 L7 5.2 L4.1 4 C5.4 2.8 8.2 1.2 12 1.2 Z", fill: true },
+            { d: "M12.9 12.6 L17.8 10.8 L21.4 11.4 C21.4 18.2 17.8 23.4 11.8 23.4 L11.8 21.2 L14.4 16 Z M14.4 13.6 L18.8 12.2 L18 14.8 L15.6 15.6 Z", fill: true },
+            { d: "M 11.1 12.6 L 6.2 10.8 L 2.6 11.4 C 2.6 18.2 6.2 23.4 12.2 23.4 L 12.2 21.2 L 9.6 16 Z M 9.6 13.6 L 5.2 12.2 L 6 14.8 L 8.4 15.6 Z", fill: true }
+        ],
+        rockhopperGlow: [
+            { d: "M12.8 9.4 L17.4 6 L23.9 1.2 L21.2 5.4 L24 6 L20.4 8 L22.8 10 L17.8 9.3 L14.2 11 Z M11.2 9.4 L6.6 6 L0.1 1.2 L2.8 5.4 L0 6 L3.6 8 L1.2 10 L6.2 9.3 L9.8 11 Z M12 11.6 L13.4 15.4 L12 19.4 L10.6 15.4 Z", fill: true }
         ],
         power: [
             { d: "M12 3.5 V11.5" },

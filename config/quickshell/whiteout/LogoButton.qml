@@ -1,5 +1,5 @@
-// The Fedora logo on the left of the bar. Click it for a small menu.
-// The logo is the one your system already has (the fedora-logos package); nothing is copied into Whiteout.
+// The Whiteout penguin on the left of the bar. Click it for a small menu.
+// It is drawn in Icon.qml ("rockhopper" and "rockhopperGlow"): the head in the bar's text color, the brows and beak in the accent color.
 import Quickshell
 import QtQuick
 
@@ -11,11 +11,6 @@ BarButton {
     height: 26
     active: menu.visible
 
-    readonly property string logo: {
-        const a = Quickshell.iconPath("fedora-logo-icon", true);
-        return a !== "" ? a : Quickshell.iconPath("start-here", true);
-    }
-
     readonly property var entries: [
         { label: "Launcher", command: "$HOME/.local/bin/whiteout-launcher" },
         { label: "Wallpaper", command: "$HOME/.local/bin/whiteout-wallpaper pick" },
@@ -25,25 +20,17 @@ BarButton {
         { label: "Power", command: "$HOME/.local/bin/whiteout-power" }
     ]
 
-    Image {
+    Icon {
         anchors.centerIn: parent
-        width: 18
-        height: 18
-        sourceSize.width: 36
-        sourceSize.height: 36
-        smooth: true
-        visible: root.logo !== ""
-        source: root.logo
+        name: "rockhopper"
+        size: 22
+        color: Theme.barText
     }
-
-    // Shown only if the system has no logo icon at all.
-    Text {
+    Icon {
         anchors.centerIn: parent
-        visible: root.logo === ""
-        text: "F"
+        name: "rockhopperGlow"
+        size: 22
         color: Theme.barAccent
-        font.pixelSize: 15
-        font.bold: true
     }
 
     onClicked: menu.visible = !menu.visible

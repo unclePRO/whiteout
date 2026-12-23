@@ -1,6 +1,6 @@
 // The top bar: a thin full-width strip of dark glass with a line of light along the bottom and a soft shadow under it.
 // White mode: deep glacier water under a rim of ice. Black mode: the same strip, nearly black, with a dim teal rim.
-//   left: Fedora logo menu, workspaces     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
+//   left: logo menu, workspaces     middle: clock     right: tray, CPU, network, bluetooth, sound, battery, theme toggle, bell
 // It is slightly see-through (Theme.barOpacity), so Hyprland's glass behind it shows a little.
 import Quickshell
 import Quickshell.Wayland
