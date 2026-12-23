@@ -33,8 +33,9 @@ from pathlib import Path
 
 MODES = ("white", "black")
 STEPS = 60                # pictures from clear to dark
-LOOK = 3                  # raise this when the drawing changes, so old pictures are thrown away
-MELT = 0.40               # how much frost melts per second when you touch a key or the mouse
+LOOK = 4                  # raise this when the drawing changes, so old pictures are thrown away
+PACE = 0.95               # seconds between two pictures: hyprlock looks once a second
+LEAD = 3.5                # the last picture is due this long before the screen turns off
 STILL_AFTER = 2           # hypridle.conf: seconds without input until whiteout-still is touched
 DARK_FROM = 0.88          # the last part of the frost also goes dark, so the screen-off is not a jump
 __doc__ = __doc__ % STEPS
@@ -135,7 +136,7 @@ class Frost:
         at = 0.0
         while at < around:
             self.feather_at(at)
-            at += rnd.uniform(9, 30) * self.unit
+            at += rnd.uniform(5, 16) * self.unit
         self.lines.sort(reverse=True)               # the earliest are drawn last, on top
         for t, x0, y0, x1, y1, bright, wide in self.lines:
             self.pen.line((x0 * 2, y0 * 2, x1 * 2, y1 * 2), fill=bright, width=wide)
@@ -171,7 +172,7 @@ class Frost:
         self.haze_depth = ImageChops.multiply(self.haze_depth, self.grain)
         # rough up the freezing times too: the front of the frost breaks into specks instead of being a soft edge
         specks = Image.effect_noise((W, H), 80)
-        clumps = Image.effect_noise((W // 5 + 1, H // 5 + 1), 90).resize((W, H), Image.BICUBIC)
+        clumps = Image.effect_noise((W // 3 + 1, H // 3 + 1), 90).resize((W, H), Image.BICUBIC)
         rough = Image.blend(specks, clumps, 0.55).point([int(128 + (v - 128) * 0.42) for v in range(256)])
         self.haze_when = ImageChops.add(self.haze_when, rough, 1, -128)
 
@@ -198,13 +199,13 @@ class Frost:
             x, y, inward = -2.0, 2 * (W + H) - at, 0.0
         turn = at / (2 * (W + H)) * 2 * math.pi
         gust = 0.5 + 0.25 * (math.sin(2 * turn + self.gust[0]) + 0.6 * math.sin(5 * turn + self.gust[1]) + 0.5 * math.sin(11 * turn + self.gust[2]))
-        length = self.half * (0.10 + 0.78 * rnd.random() ** 2.6) * (0.45 + 0.9 * gust)
+        length = self.half * (0.04 + 0.27 * rnd.random() ** 2.4) * (0.45 + 0.9 * gust)
         self.stem(x, y, inward + rnd.gauss(0, 0.42), length, rnd.uniform(0.0, 0.16) + 0.10 * (1 - gust), 0)
 
     def stem(self, x: float, y: float, angle: float, length: float, start: float, level: int) -> None:
         """A crystal: a slightly bent line with side branches at 60 degrees, as ice grows. Longer = later."""
         rnd, u = self.rnd, self.unit
-        step = (7.0, 5.0, 4.5)[level] * u
+        step = (4.2, 3.2, 2.8)[level] * u
         bend = rnd.gauss(0, 0.010)
         side = rnd.choice((-1, 1))
         walked = 0.0
@@ -212,12 +213,12 @@ class Frost:
             angle += bend + rnd.gauss(0, 0.02)
             nx, ny = x + math.cos(angle) * step, y + math.sin(angle) * step
             walked += step
-            t = start + walked / self.half * (0.80, 1.4, 1.7)[level]
+            t = start + walked / self.half * (1.9, 2.6, 3.0)[level]
             if t >= 0.97 or not (-20 < nx < self.size[0] + 20 and -20 < ny < self.size[1] + 20):
                 break
             left = 1 - walked / length
             bright = int((235, 190, 150)[level] * (0.45 + 0.55 * left))
-            self.lines.append((t, x, y, nx, ny, bright, max(1, int((4.2, 2.2, 1.4)[level] * u * (0.4 + 0.6 * left) + 0.5))))
+            self.lines.append((t, x, y, nx, ny, bright, max(1, int((2.6, 1.5, 1.0)[level] * u * (0.4 + 0.6 * left) + 0.5))))
             x, y = nx, ny
             if level < 2:
                 side = -side
@@ -384,7 +385,7 @@ class Growth:
 
     def __init__(self, now: float, idle, off):
         self.off = off or 300.0
-        self.begin, self.last = now, now
+        self.begin = now
         self.idle = idle
         self.from_idle = idle or 0.0
         self.span = self.off - self.from_idle
@@ -398,10 +399,7 @@ class Growth:
         elif self.idle is not None and idle < self.idle - 0.5:
             self.from_idle, self.span = 0.0, self.off       # something was touched: from here on the whole time counts
         self.idle = idle
-        # 2 seconds early: hyprlock needs that long to pick the picture up and blend to it
-        aim = min(1.0, max(0.0, (idle + 2 - self.from_idle) / self.span)) if idle > 0 else 0.0
-        self.value = max(aim, self.value - MELT * (now - self.last)) if aim < self.value else aim
-        self.last = now
+        self.value = min(1.0, max(0.0, (idle + LEAD - self.from_idle) / self.span)) if idle > 0 else 0.0
         return self.value
 
 
@@ -420,11 +418,14 @@ def write(name: str, text: str) -> None:
 
 
 class Screen:
-    """Puts the frost on the screen: writes the next picture and tells hyprlock its name.
+    """Puts the frost on the screen: writes the next picture and its name for hyprlock.
 
     hyprlock looks once a second and blends to the picture it finds. If it is still blending at that moment it skips the
-    new one and does not try it again, so every picture is offered under a new name for a few more seconds. Between two
-    drawn pictures the mix of both is shown, so the frost creeps even when it has seven minutes to fill the screen.
+    new one and does not try it again, so every picture is offered under a new name for a few more seconds. Between two drawn pictures the mix of both is
+    shown, so the frost creeps even when it has seven minutes to fill the screen.
+    Melting is ONE blend from the frost to the clear glass. hyprlock draws that at the full speed of the screen; a row of
+    pictures would come in jerks. It starts at hyprlock's next look, so within a second.
+    (Never send hyprlock SIGUSR2 to make it look sooner: it works inside the signal handler and can hang, locked, for good.)
     """
     FINE = 6            # mixes between two drawn pictures
 
@@ -440,12 +441,12 @@ class Screen:
                 self.open[i] = im.convert("RGB")
         return self.open[i]
 
-    def show(self, level: float, now: float, melting: bool = False) -> None:
-        if now - self.wrote < 0.9 and self.shown is not None:
-            return
+    def show(self, level: float, now: float) -> None:
         want = round(level * (STEPS - 1) * self.FINE)
-        if melting:
-            want = want // self.FINE * self.FINE        # it moves fast, a mix would not be seen
+        first = self.shown is None
+        melting = not first and want < self.shown
+        if not first and not melting and now - self.wrote < PACE:
+            return
         if want == self.shown and now - self.changed > 5:
             return
         if want != self.shown:
@@ -595,7 +596,7 @@ def lock(attend: bool = False) -> int:
         print(f"whiteout-lock: no frost this time ({e})", file=sys.stderr)
     locker = Found() if attend else start_hyprlock()
     started, tries = time.monotonic(), 0
-    growth, turn, inked, noted = None, 0, "", 0.0
+    growth, turn, inked, noted, texts, again = None, 0, "", 0.0, 0.0, 0.0
     log = STATE / "lock.log"            # about the last lock only: helps to find out why the frost did not grow
     try:
         STATE.mkdir(parents=True, exist_ok=True)
@@ -633,26 +634,33 @@ def lock(attend: bool = False) -> int:
                     f.write(f"{time.strftime('%T')} no input for {'?' if idle is None else round(idle)} s, frost {growth.value:.0%}\n")
             before = growth.value
             level = growth.step(now, idle)
-            if screen is None and turn % 4 == 0:
+            if screen is None and now >= texts and turn % 4 == 0:
                 pictures = ready_set()
                 screen = Screen(pictures) if pictures else None
             if screen:
-                screen.show(level, now, level < before)
-            ink = STYLE[pictures.name.split("-")[0]]["ink"] if pictures and level > INK_FROM else ""
-            if ink != inked:
-                inked, turn = ink, 0            # (0: write both corner texts now)
-            paint = (lambda t: f'<span foreground="{ink}">{t}</span>' if ink and t else t)
-            if level < 1:                       # at 1 the screen is off, so there is nobody to tell
-                write("caps", "Caps Lock is on" if caps_on() else "")
-                if turn % 20 == 0:
-                    write("battery", paint(battery_text()))
-                if turn % 6 == 0:
-                    write("song", paint(song_text()))
+                screen.show(level, now)
+            if level < before:
+                again = now + 0.7               # half way through the melting the corner texts change color
+            if now >= texts or 0 < again <= now:
+                ink = STYLE[pictures.name.split("-")[0]]["ink"] if pictures and level > INK_FROM else ""
+                if ink != inked and now >= again:
+                    inked, turn = ink, 0        # (0: write both corner texts now)
+                paint = (lambda t: f'<span foreground="{inked}">{t}</span>' if inked and t else t)
+                if level < 1:                   # at 1 the screen is off, so there is nobody to tell
+                    write("caps", "Caps Lock is on" if caps_on() else "")
+                    if turn % 20 == 0:
+                        write("battery", paint(battery_text()))
+                    if turn % 6 == 0:
+                        write("song", paint(song_text()))
+                if 0 < again <= now:
+                    again = 0.0
+                turn += 1
+                texts = now + 0.5
         except Exception as e:
             if turn % 60 == 0:
                 print(f"whiteout-lock: {e}", file=sys.stderr)
-        turn += 1
-        time.sleep(0.5)
+            turn += 1
+        time.sleep(0.1 if growth and growth.value < 1 else 0.2)     # short, so the frost melts at once when you touch something
     for left in LIVE.glob("*frost*"):
         left.unlink(missing_ok=True)
     (LIVE / "frame").unlink(missing_ok=True)
