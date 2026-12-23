@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Terminal
 
@@ -97,4 +97,4 @@ To change a setting, put the same line in your own `kitty.conf` **below** the tw
 
 ---
 
-<p align="center"><sub>← <a href="bar.md">Bar</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="theming.md">Theming</a> →</sub></p>
+<p align="center"><sub>← <a href="bar.md">Bar</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="your-settings.md">Your settings</a> →</sub></p>

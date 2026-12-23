@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Install
 
@@ -52,7 +52,7 @@ It runs these steps in order. Each one is safe to run again.
 | `commands` | Installs the `whiteout-*` commands into `~/.local/bin` |
 | `wallpapers` | Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and adds the default wallpapers |
 | `fonts` | Installs the bar's number font for you (the terminal's font, JetBrains Mono, comes from the package list) |
-| `config` | Copies the Hyprland and Quickshell configuration |
+| `config` | Copies the Hyprland and Quickshell configuration, and creates the files for [your own settings](your-settings.md) if they are missing |
 | `session` | Installs the systemd target that the desktop portals need |
 | `terminal` | Makes kitty read the Whiteout settings and theme colors, and adds the [prompt](terminal.md#the-prompt) line to `~/.bashrc` (skip it with `WHITEOUT_NO_PROMPT=1`) |
 | `theme` | Renders the colors for the first time |
@@ -81,6 +81,7 @@ It runs these steps in order. Each one is safe to run again.
 | Where | What |
 | --- | --- |
 | `~/.config/hypr/` | `hyprland.lua`, `modules/`, `hypridle.conf`, `hyprpaper.conf`, plus the generated `whiteout-colors.lua` and `hyprlock.conf` |
+| `~/.config/hypr/user/` | [Your own settings](your-settings.md). Created once, never changed by an update |
 | `~/.config/quickshell/whiteout/` | The bar and the notification popups |
 | `~/.config/systemd/user/whiteout-session.target` | The session target that the desktop portals need |
 | `~/.local/bin/` | The `whiteout-*` commands |
@@ -104,7 +105,7 @@ git pull
 bash install.sh
 ```
 
-Before the installer replaces a file you edited, it saves your version under `~/.local/state/whiteout/backups/`. Your changes are never lost, but they are not kept in place either, so copy them back or keep your edits in the repository.
+Before the installer replaces a file you edited, it saves your version under `~/.local/state/whiteout/backups/`. So put your own Hyprland changes in [`~/.config/hypr/user/`](your-settings.md): updates never touch that folder.
 
 ## Undo
 

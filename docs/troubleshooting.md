@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Help
 
@@ -13,7 +13,7 @@ Find your symptom, run the fix. If nothing here helps, jump to [Reporting a prob
 
 ## Hyprland shows an error bar after a reload
 
-The message names the file and line. It is usually a typo in a file under `~/.config/hypr/modules/`. Fix that line, or put Whiteout's own files back from the repository folder:
+The message names the file and line. It is usually a typo in your own `~/.config/hypr/user/settings.lua` or `programs.lua`. Fix that line. If it is a file under `modules/`, put Whiteout's own files back from the repository folder:
 
 ```bash
 bash install.sh --only config && hyprctl reload
@@ -200,9 +200,17 @@ The freeze is drawn by the bar, so the bar must be running (`pgrep quickshell`) 
 
 The popup is drawn by the bar. Start the bar if it is not running. Test it by hand: `whiteout-osd volume up`. If the volume changes but no popup appears, restart the bar.
 
+## The power menu does not open
+
+It is drawn by the bar. Without the bar a plain list opens instead. If nothing opens at all, run `whiteout-power` in a terminal and read `quickshell log -c whiteout | tail -n 20`.
+
+## My changes to Hyprland are gone after an update
+
+Updates replace the files in `~/.config/hypr/modules/`. Your version is saved: `find ~/.local/state/whiteout/backups -path '*edited*'`. Copy your lines into `~/.config/hypr/user/settings.lua`, where they stay (see [Your settings](your-settings.md)).
+
 ## The Hyprland mascot flashes during a mode switch
 
-`force_default_wallpaper` in `modules/look.lua` must be `0`. Copy the current `look.lua` to `~/.config/hypr/modules/` and run `hyprctl reload`.
+`force_default_wallpaper` in `modules/look.lua` must be `0`. Run `bash install.sh --only config`, then `hyprctl reload`.
 
 ## The cursor size did not change
 

@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Bar
 
@@ -13,7 +13,7 @@ The bar is a thin strip along the top of the screen, drawn by [Quickshell](https
 
 ```
  left                          center                 right
- [F] 1 2 3 4 5                 21:45 / Mon 22 Dec     tray cpu wifi bt sound battery sun bell
+ [P] 1 2 3 4 5                 21:45 / Mon 22 Dec     tray cpu wifi bt sound battery sun bell
 ```
 
 The bar lives in `config/quickshell/whiteout/`. Its settings are described at the end of this page.
@@ -22,7 +22,7 @@ The bar lives in `config/quickshell/whiteout/`. Its settings are described at th
 
 | Part | What it does |
 | --- | --- |
-| **F** logo | Opens the apps menu: launcher, wallpaper picker, screenshot, lock, log out, restart, shut down |
+| Penguin | Opens the apps menu: launcher, wallpaper picker, screenshot, lock, and the [power menu](desktop.md#power-menu) |
 | Workspaces | Click a number to go to that workspace. A marker sits above the one you are on |
 
 ## Center
@@ -97,6 +97,7 @@ The brightness slider is in the battery dropdown and uses `brightnessctl`. It is
 | Bar opacity, edge and shadow | `shell` block in `themes/white.json` and `themes/black.json` |
 | The bar's own colors | `bar` block in the same files. Dropdowns use the normal palette |
 | Apps menu entries | `LogoButton.qml` |
+| The logo | `rockhopper` and `rockhopperGlow` in `Icon.qml` |
 | Processor chip look and limits | `CpuButton.qml` |
 | Notification time on screen | `NotificationPopups.qml` |
 

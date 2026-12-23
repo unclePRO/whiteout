@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Keys
 
@@ -18,7 +18,7 @@
 | `Super` + `Q` | Open the terminal (kitty) |
 | `Super` + `R` | Open the launcher (fuzzel in the Whiteout colors). Press it again to close it |
 | `Super` + `E` | Open the file manager (dolphin) |
-| `Super` + `B` | Open the browser (set it in `programs.lua`) |
+| `Super` + `B` | Open the browser ([use another one](your-settings.md#another-browser)) |
 | `Super` + `Shift` + `V` | Clipboard history |
 
 ## Windows
@@ -62,9 +62,10 @@
 | --- | --- |
 | `Super` + `Shift` + `T` | Switch between white and black mode |
 | `Super` + `W` | Choose a wallpaper |
+| `Super` + `Escape` | [Power menu](desktop.md#power-menu): lock, log out, restart, shut down |
 | `Super` + `L` | Lock the screen (see [Lock screen](lock-screen.md)) |
 | `Super` + `Shift` + `R` | Reload the Hyprland config |
-| `Super` + `M` | Exit Hyprland |
+| `Super` + `M` | Exit Hyprland at once, without asking |
 
 ## Screenshots
 
@@ -109,17 +110,17 @@ More in [Terminal](terminal.md).
 
 ## Change a shortcut
 
-Edit `config/hypr/modules/binds.lua` in the repository, then copy it to `~/.config/hypr/modules/` and run `hyprctl reload`. A shortcut is one line:
+Write it in `~/.config/hypr/user/settings.lua`, which updates never touch, and run `hyprctl reload`. A shortcut is one line:
 
 ```lua
-hl.bind(mainMod .. " + B", hl.dsp.exec_cmd("brave-browser"))
+hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd("discord"))
 ```
 
-- `mainMod .. " + B"` means `Super` + `B`. Use a full name such as `"SHIFT + Print"` for keys without `Super`.
-- `hl.dsp.exec_cmd("...")` runs a command. Other actions live under `hl.dsp.window` and `hl.dsp.focus`; look at the existing lines for examples.
+- To change one of ours, unbind it first with `hl.unbind("SUPER + B")`, or both actions run.
+- `hl.dsp.exec_cmd("...")` runs a command. Other actions live under `hl.dsp.window` and `hl.dsp.focus`; look at the lines in `config/hypr/modules/binds.lua` for examples.
 - A third argument sets options, for example `{ locked = true, repeating = true }` makes a key work on the lock screen and repeat while held. The media keys use this.
 
-To change which apps open, edit `config/hypr/modules/programs.lua` (terminal, file manager, launcher).
+To change which apps open, see [Your settings](your-settings.md#another-browser).
 
 > [!NOTE]
 > Hyprland 0.57 configuration is written in Lua. If you know the old `.conf` format, see [Contribute](contributing.md#the-lua-config-in-two-minutes).

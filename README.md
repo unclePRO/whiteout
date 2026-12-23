@@ -38,6 +38,8 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 - A lock screen that slowly freezes over until the screen turns off, and melts when you touch something
 - Colors, icons and cursor for GTK, Qt and KDE apps, only inside Hyprland
 - Screenshots that freeze the screen first, with drawing, and a clipboard history
+- A full-screen glass power menu that asks before it closes anything
+- Your own Hyprland settings in files that updates never touch
 - An installer that backs up your files and can undo itself
 
 ## Install
@@ -61,11 +63,12 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Keys](docs/keybinds.md) | Every shortcut |
 | [Bar](docs/bar.md) | What each part of the bar does |
 | [Terminal](docs/terminal.md) | Cracked ice, colors, font, the prompt |
+| [Your settings](docs/your-settings.md) | Your browser, shortcuts, gaps and idle times, safe from updates |
 | [Theming](docs/theming.md) | Palettes, modes, adding an app |
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
 | [Screenshots](docs/screenshots.md) | Four ways to capture, with a freeze |
 | [Lock screen](docs/lock-screen.md) | The frost, the way back in, idle timers |
-| [Desktop](docs/desktop.md) | Notifications, launcher, clipboard, glass, app colors, monitors |
+| [Desktop](docs/desktop.md) | Power menu, notifications, launcher, clipboard, glass, app colors, monitors |
 | [Help](docs/troubleshooting.md) | Problems and fixes |
 | [Contribute](docs/contributing.md) | Layout, testing, roadmap |
 

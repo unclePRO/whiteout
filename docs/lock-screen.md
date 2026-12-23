@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Lock screen
 
@@ -24,7 +24,7 @@ Ice grows in from the edges, closes around the clock, and ends in black about tw
 | --- | --- |
 | You press `Super` + `L` and leave | Takes the whole screen-off time, 7 minutes. The first ice shows at the edges after about 30 seconds |
 | The screen locks by itself after 5 minutes | Takes what is left, 2 minutes |
-| You touch a key, the mouse or the touchpad | Melts in about 3 seconds, then starts again |
+| You touch a key, the mouse or the touchpad | Melts in one smooth motion of under a second, then starts again. It can take up to a second to begin, because hyprlock looks for a new picture once a second |
 | Music or a video keeps the screen on | Still grows and ends in black, but the screen stays on and the clock stays visible |
 
 ## The password box
@@ -40,7 +40,7 @@ The bottom corners show the battery and the song that is playing, each only when
 
 ## Idle
 
-**hypridle** watches for inactivity. Its settings are in `config/hypr/hypridle.conf`.
+**hypridle** watches for inactivity. Set your own times in `~/.config/hypr/user/idle.conf`.
 
 | After | What happens |
 | --- | --- |
@@ -48,24 +48,14 @@ The bottom corners show the battery and the song that is playing, each only when
 | 5 minutes | The screen locks |
 | 7 minutes | The screen turns off. It wakes when you touch something |
 
-Change the numbers in the `timeout = ...` lines (seconds), then install the file and restart hypridle:
+Remove the `#` in front of a line to use it. The numbers are seconds. Then restart hypridle:
 
 ```bash
-bash install.sh --only config
 pkill hypridle; sleep 1; setsid -f hypridle
 ```
 
-> [!TIP]
-> Leave the short `timeout = 2` block alone. It is how the lock screen knows when you stop and start moving.
-
 > [!NOTE]
-> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot. To turn it on, add a block like this to `hypridle.conf`:
-> ```
-> listener {
->     timeout = 1800
->     on-timeout = systemctl suspend
-> }
-> ```
+> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot. `idle.conf` has a block at the end that turns it on.
 
 ## Commands
 

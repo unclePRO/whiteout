@@ -3,13 +3,28 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Desktop
 
-*Notifications, launcher, clipboard, glass, app colors, monitors, cursor, and the look.*
+*Power menu, notifications, launcher, clipboard, glass, app colors, monitors, cursor, and the look.*
 
-Most of these live in `config/hypr/` in the repository. After editing, run `bash install.sh --only config` to copy the files, then `hyprctl reload`. The lock screen and the idle timers have [their own page](lock-screen.md).
+For your own changes use [`~/.config/hypr/user/`](your-settings.md), which updates never touch. The numbers below show what Whiteout sets; they live in `config/hypr/` in the repository. If you change them there, run `bash install.sh --only config` to copy the files, then `hyprctl reload`. The lock screen and the idle timers have [their own page](lock-screen.md).
+
+## Power menu
+
+`Super` + `Escape`, or **Power** in the bar's apps menu, turns the whole screen to glass with four large tiles.
+
+| Tile | Key | |
+| --- | --- | --- |
+| Lock | `L` | At once |
+| Log out | `O` | Asks for a second press |
+| Restart | `R` | Asks for a second press |
+| Shut down | `P` | Asks for a second press |
+
+Use the letters, the arrow keys and `Enter`, or the mouse. A tile that asks turns red and waits 4 seconds for the second press. `Esc`, a click beside the tiles, or `Super` + `Escape` closes the menu.
+
+There is no Sleep tile, because on some laptops wifi and Bluetooth do not come back after sleep. If yours is fine, set `sleepTile` to `true` in `config/quickshell/whiteout/PowerMenu.qml`. If the bar is not running, a plain list opens instead.
 
 ## Notifications
 
@@ -60,7 +75,7 @@ In the battery saver power mode the glass changes to a plain, cheaper blur by it
 | Launcher | A translucent fuzzel window | `glass.launcherAlpha` in the palettes |
 | Other apps | A window rule per app | The `glass_apps` list in `config/hypr/modules/rules.lua` |
 
-To make another app glassy, add its class to `glass_apps`. Find the class while the app is open:
+To make another app glassy for yourself, see [Your settings](your-settings.md#other-things-people-change). To change it in Whiteout, add its class to `glass_apps`. Find the class while the app is open:
 
 ```bash
 hyprctl clients | grep class
@@ -118,7 +133,7 @@ Display settings are in `config/hypr/modules/monitors.lua`. Whiteout uses the hi
 hyprctl monitors
 ```
 
-To set one screen exactly:
+To set one screen exactly, put this in your `~/.config/hypr/user/settings.lua`:
 
 ```lua
 hl.monitor({ output = "eDP-1", mode = "1920x1200@144", position = "0x0", scale = 1.25 })
