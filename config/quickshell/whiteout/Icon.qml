@@ -2,7 +2,8 @@
 //   Icon { name: "wifi3"; color: Theme.text; size: 18 }
 // The drawings are original SVG paths on a 24 x 24 grid (stroke or fill), kept right here so that
 // nothing else has to be loaded. Names: wifi0..wifi3, wifiOff, ethernet, lock, speaker0..speaker2,
-// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, plus, trash, chevronRight, leaf, scale, gauge, chip.
+// speakerMuted, mic, micMuted, bolt, play, pause, next, previous, bluetooth, bluetoothOff, bluetoothLinked, bell, bellOff, sun, moon, chevronDown, chevronUp, chevronLeft, close, check, plus, trash, chevronRight, leaf, scale, gauge, chip,
+// power, restart, logout.
 import QtQuick
 import QtQuick.Shapes
 
@@ -164,6 +165,18 @@ Item {
             { d: "M3.8 17.5 A8.2 8.2 0 1 1 20.2 17.5" },
             { d: "M12 17.5 L16.5 10" },
             { d: "M10.8 17.5 a1.2 1.2 0 1 0 2.4 0 a1.2 1.2 0 1 0 -2.4 0 z", fill: true }
+        ],
+        power: [
+            { d: "M12 3.5 V11.5" },
+            { d: "M7.2 6.6 A7.6 7.6 0 1 0 16.8 6.6" }
+        ],
+        restart: [
+            { d: "M19.3 12.8 A7.4 7.4 0 1 1 16.9 6.7 L19.4 9" },
+            { d: "M19.6 4.6 V9.2 H15" }
+        ],
+        logout: [
+            { d: "M10.5 4.5 H6 a1.5 1.5 0 0 0 -1.5 1.5 V18 a1.5 1.5 0 0 0 1.5 1.5 H10.5" },
+            { d: "M10 12 H20 M16 8 L20 12 L16 16" }
         ],
         chip: [
             { d: "M7.7 5.5 h8.6 a2.2 2.2 0 0 1 2.2 2.2 v8.6 a2.2 2.2 0 0 1 -2.2 2.2 h-8.6 a2.2 2.2 0 0 1 -2.2 -2.2 v-8.6 a2.2 2.2 0 0 1 2.2 -2.2 z" },

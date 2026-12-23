@@ -22,9 +22,7 @@ BarButton {
         { label: "Screenshot", command: "$HOME/.local/bin/whiteout-screenshot area" },
         { divider: true },
         { label: "Lock", command: "loginctl lock-session" },
-        { label: "Log out", command: "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'" },
-        { label: "Restart", command: "systemctl reboot" },
-        { label: "Shut down", command: "systemctl poweroff" }
+        { label: "Power", command: "$HOME/.local/bin/whiteout-power" }
     ]
 
     Image {

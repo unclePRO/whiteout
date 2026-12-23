@@ -16,6 +16,8 @@ ShellRoot {
 
     // The popup for the volume, microphone and brightness keys (see bin/whiteout-osd).
     Osd {}
+    // The full-screen power menu (see bin/whiteout-power).
+    PowerMenu {}
     // Holds the screen still while a screenshot region is picked (see bin/whiteout-screenshot).
     Freeze {}
     // Hands the battery saver state to the terminals' ice pictures (see bin/whiteout-ice).

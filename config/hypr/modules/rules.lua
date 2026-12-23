@@ -79,6 +79,16 @@ hl.layer_rule({
     ignore_alpha = 0.3,
 })
 
+-- Glass for the full-screen power menu (config/quickshell/whiteout/PowerMenu.qml).
+hl.layer_rule({
+    name  = "whiteout-power-blur",
+    match = { namespace = "^whiteout-power$" },
+
+    blur         = true,
+    ignore_alpha = 0.1,
+    animation    = "fade",   -- it covers the whole screen, so it must not zoom in like a small menu
+})
+
 -- The frozen picture shown while a screenshot region is picked (config/quickshell/whiteout/Freeze.qml):
 -- it must be there at once, not fade in over the moving screen.
 hl.layer_rule({

@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""whiteout-power: open or close the power menu (lock, log out, restart, shut down).
+
+The menu is drawn by the Quickshell bar (config/quickshell/whiteout/PowerMenu.qml). If the bar is not running, a plain
+list opens instead, so you can always log out or shut down. The key is Super+Escape (config/hypr/modules/binds.lua).
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+LOG_OUT = "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'"
+ACTIONS = {
+    "Cancel": "",
+    "Lock": "loginctl lock-session",
+    "Log out": LOG_OUT,
+    "Restart": "systemctl reboot",
+    "Shut down": "systemctl poweroff",
+}
+
+
+def bar_menu() -> bool:
+    # The newer command line takes -c before ipc; try the other order too.
+    for cmd in (["quickshell", "-c", "whiteout", "ipc"], ["quickshell", "ipc", "-c", "whiteout"]):
+        try:
+            if subprocess.run([*cmd, "call", "power", "toggle"], capture_output=True, timeout=3).returncode == 0:
+                return True
+        except subprocess.TimeoutExpired:
+            return True     # it may still open; never show two menus
+        except OSError:
+            return False
+    return False
+
+
+def plain_list() -> int:
+    launcher = Path(__file__).resolve().parent / "whiteout-launcher"
+    choice = subprocess.run([sys.executable, str(launcher), "--dmenu"], input="\n".join(ACTIONS), text=True,
+                            stdout=subprocess.PIPE).stdout.strip()
+    command = ACTIONS.get(choice, "")
+    return subprocess.run(["sh", "-c", command]).returncode if command else 0
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        print(__doc__.strip())
+        sys.exit(0 if sys.argv[1] in ("-h", "--help") else 2)
+    sys.exit(0 if bar_menu() else plain_list())
