@@ -15,7 +15,7 @@
 
 <br>
 
-Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two looks, and one keypress switches everything between them: colors, borders, the bar, the terminal, notifications, the lock screen and the wallpaper.
+Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two looks, and one keypress switches everything between them: colors, borders, the bar, the terminal, notifications, app colors, the lock screen and the wallpaper.
 
 |  | **White** | **Black** |
 | --- | --- | --- |
@@ -31,11 +31,13 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 ## What you get
 
 - A thin top bar: apps menu, workspaces, clock with a calendar and events, tray, CPU, Wi-Fi, Bluetooth (with pairing), sound, battery, brightness and a notification center
-- Frosted glass on the bar, the terminal, the launcher and the notifications
+- Liquid glass on the bar, the terminal, the launcher and the notifications: frosted, with edges that bend what is behind them
 - A glass terminal with its own random cracked ice in every window, readable colors and a prompt that shows git, errors and slow commands
 - A themed launcher and a popup for volume and brightness keys
 - A wallpaper picker, with a separate wallpaper for each mode
-- Screenshots that freeze the screen first, with drawing, clipboard history, lock screen
+- A lock screen that slowly freezes over until the screen turns off, and melts when you touch something
+- Colors, icons and cursor for GTK, Qt and KDE apps, only inside Hyprland
+- Screenshots that freeze the screen first, with drawing, and a clipboard history
 - An installer that backs up your files and can undo itself
 
 ## Install
@@ -62,7 +64,8 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Theming](docs/theming.md) | Palettes, modes, adding an app |
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
 | [Screenshots](docs/screenshots.md) | Four ways to capture, with a freeze |
-| [Desktop](docs/desktop.md) | Lock, idle, notifications, launcher, clipboard, monitors, glass |
+| [Lock screen](docs/lock-screen.md) | The frost, the way back in, idle timers |
+| [Desktop](docs/desktop.md) | Notifications, launcher, clipboard, glass, app colors, monitors |
 | [Help](docs/troubleshooting.md) | Problems and fixes |
 | [Contribute](docs/contributing.md) | Layout, testing, roadmap |
 

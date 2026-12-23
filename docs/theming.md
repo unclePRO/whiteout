@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Theming
 
@@ -13,9 +13,10 @@ One command changes everything at once. Each mode is a small file of colors. Tem
 
 ```
 themes/white.json ─┐                         ┌─ terminal colors
-                   ├─► templates/*.tpl ──►   ├─ Hyprland borders
-themes/black.json ─┘   (targets.json)        ├─ lock screen
-                                             └─ notifications
+                   ├─► templates/*.tpl ──►   ├─ Hyprland borders and glass
+themes/black.json ─┘   (targets.json)        ├─ bar, launcher, notifications
+                                             ├─ lock screen
+                                             └─ GTK and KDE apps
 ```
 
 ## Commands
@@ -34,8 +35,8 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 
 1. Writes the generated config files (table below).
 2. Reloads the terminal (kitty) and gives every open terminal the ice picture of the new mode, reloads Hyprland and the bar (the bar watches its color file and recolors itself).
-3. Applies the wallpaper saved for the new mode.
-4. Tells GTK apps whether to use light or dark (`prefer-light` or `prefer-dark`).
+3. Applies the wallpaper saved for the new mode, and draws the [lock screen](lock-screen.md) frost for it in the background if it is not there yet.
+4. Gives GTK apps the colors, icons and cursor of the new mode (`whiteout-apps on`, see [App colors](desktop.md#app-colors)).
 
 ## Generated files
 
@@ -46,6 +47,9 @@ themes/black.json ─┘   (targets.json)        ├─ lock screen
 | `hyprlock-config.tpl` | `~/.config/hypr/hyprlock.conf` |
 | `quickshell-colors.json.tpl` | `~/.local/state/whiteout/quickshell-colors.json` (the bar reads this) |
 | `fuzzel.ini.tpl` | `~/.local/state/whiteout/fuzzel.ini` (the launcher reads this) |
+| `gtk3.css.tpl` | `~/.local/share/themes/Whiteout-white` and `Whiteout-black` (always both) |
+| `gtk4.css.tpl` | `~/.local/state/whiteout/gtk4.css`, loaded by one line in `~/.config/gtk-4.0/gtk.css` |
+| `kde.colors.tpl`, `kdeglobals.tpl` | `~/.local/state/whiteout/hyprland/` (only apps started in Hyprland look there) |
 
 The destinations are listed in `themes/targets.json`. A template that is not listed there is written to `~/.local/state/whiteout/`.
 
@@ -75,14 +79,12 @@ Each palette also has these blocks. Open `themes/white.json` to see the full fil
 | Block | Holds |
 | --- | --- |
 | `terminal` | The 16 terminal colors (`color0` to `color15`), fitted for contrast on each mode's glass |
-| `meta` | Name, light or dark, the GTK color scheme |
+| `meta` | Name, light or dark, and the GTK theme, icons and cursor of the mode |
 | `shell` | The bar: `barOpacity`, `shadowColor`, `shadowOpacity`, `edgeColor`, `edgeOpacity` |
-| `glass` | `terminalOpacity` (how see-through kitty is), `launcherAlpha` (the launcher), and the `ice` block with the cracks' colors, `strength`, `plates` and `sheen` (see [Terminal](terminal.md#make-it-quieter-or-stronger)) |
+| `bar` | The bar's own colors: `top` and `bottom` of the pane, text, accent and status colors. The lock screen uses them too |
+| `glass` | `tint`, `tintAlpha` and `brightness` of the liquid glass (see [Desktop](desktop.md#glass)), `terminalOpacity` (how see-through kitty is), `launcherAlpha` (the launcher), and the `ice` block with the cracks' colors, `strength`, `plates` and `sheen` (see [Terminal](terminal.md#make-it-quieter-or-stronger)) |
 
-To make the bar more or less see-through, change `barOpacity` in `shell`. White mode uses about 0.72 so the blur shows; black mode is 1.0, which is solid.
-
-> [!NOTE]
-> The `cursor` name in `meta` is recorded but not applied yet. GTK, Qt, icon and cursor theming are *planned*.
+To make the bar more or less see-through, change `barOpacity` in `shell` (0.86 in white mode, 0.93 in black mode; 1.0 is solid).
 
 ## Add a color
 
@@ -98,7 +100,7 @@ Say you want to theme an app called `foo`, which reads `~/.config/foo/colors.con
    ```json
    "foo-colors.conf": "{config}/foo/colors.conf"
    ```
-   `{config}` is `~/.config` and `{state}` is `~/.local/state/whiteout`. The key is the template name without `.tpl`.
+   `{config}` is `~/.config`, `{data}` is `~/.local/share` and `{state}` is `~/.local/state/whiteout`. The key is the template name without `.tpl`.
 3. Run `whiteout-theme check`, then `whiteout-theme render`.
 4. If the app needs a nudge to reload, add one line to `reload_apps()` in `bin/whiteout-theme`.
 
@@ -116,7 +118,7 @@ An unknown key stops the render with a clear message instead of writing a broken
 
 ## How Hyprland gets the colors
 
-`config/hypr/modules/look.lua` loads `whiteout-colors.lua` and builds the border colors from it. If that file does not exist yet, it falls back to Hyprland's stock border colors, so a fresh install never breaks.
+`config/hypr/modules/look.lua` loads `whiteout-colors.lua` and builds the border colors and the tint of the glass from it. If that file does not exist yet, it falls back to Hyprland's stock border colors, so a fresh install never breaks.
 
 ## Quickshell
 

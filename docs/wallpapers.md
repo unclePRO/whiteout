@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 # Wallpapers
 
 *Pick a wallpaper with a click. Each mode remembers its own.*
@@ -17,7 +17,7 @@ Wallpapers are drawn by hyprpaper. You never edit its config: `whiteout-wallpape
 
 Press `Super` + `W`. A file chooser opens in `~/Pictures/Wallpapers`. Pick an image and it is applied right away.
 
-The choice belongs to the **current mode**. If you pick a wallpaper in white mode, black mode keeps its own wallpaper. When you switch modes, the wallpaper switches with the colors.
+The choice belongs to the **current mode**. If you pick a wallpaper in white mode, black mode keeps its own wallpaper. When you switch modes, the wallpaper switches with the colors. The [lock screen](lock-screen.md) uses the same wallpaper, blurred.
 
 ## Add your own
 

@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Install
 
@@ -88,7 +88,10 @@ It runs these steps in order. Each one is safe to run again.
 | `~/.local/share/fonts/whiteout/` | The bar's number font |
 | `~/.config/kitty/` | `whiteout.conf`, and two `include` lines added to your `kitty.conf` |
 | `~/.bashrc` | One line that loads the prompt in kitty. Removed by `--uninstall` |
-| `~/.cache/whiteout/` | The ice pictures drawn for your terminals. Only a cache; `--uninstall` removes it |
+| `~/.cache/whiteout/` | The ice pictures for your terminals and the frost for the lock screen (up to about 200 MB). Only a cache; `--uninstall` removes it |
+| `~/.local/share/themes/Whiteout-*` | The GTK colors of the two modes |
+| `~/.config/gtk-4.0/gtk.css` | One line that loads the colors, only while you are in Hyprland |
+| `~/.config/autostart/whiteout-apps-off.desktop` | Puts your own app settings back when you log in to another desktop |
 | `~/.local/state/whiteout/` | The current mode, the generated colors, your wallpaper for each mode, the install record and backups |
 | `~/Pictures/Wallpapers/` | Your wallpapers |
 | `~/Pictures/Screenshots/` | Your screenshots |
@@ -118,8 +121,8 @@ The installer reads the lists in `packages/`:
 | List | Contents |
 | --- | --- |
 | `copr.list` | Hyprland, hyprlock, hypridle, hyprpaper, the polkit agent, the portal, satty and Quickshell, from the COPR |
-| `fedora.list` | kitty, JetBrains Mono, python3-pillow (ice and screenshot freeze), fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
-| `optional.list` | The file manager (Dolphin) and the volume mixer (pavucontrol). Skipped with `--minimal` |
+| `fedora.list` | kitty, JetBrains Mono, python3-pillow (ice, lock screen frost and screenshot freeze), the adw-gtk3 theme, Papirus icons, the Breeze cursor, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
+| `optional.list` | The file manager (Dolphin), the Breeze style for it, and the volume mixer (pavucontrol). Skipped with `--minimal` |
 
 > [!NOTE]
 > `power-profiles-daemon` is not installed, because Fedora's own `tuned-ppd` replaces it. The bar's battery menu hides the power-mode buttons when no power-profile service is running.

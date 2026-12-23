@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Documentation
 
@@ -22,7 +22,8 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 | Change colors, or add a new app to the theme | [Theming](theming.md) |
 | Change or add wallpapers | [Wallpapers](wallpapers.md) |
 | Take screenshots | [Screenshots](screenshots.md) |
-| Tune the lock screen, idle timers, glass, monitor or gaps | [Desktop](desktop.md) |
+| Lock the screen, or change when it dims, locks and turns off | [Lock screen](lock-screen.md) |
+| Tune the glass, app colors, monitor or gaps | [Desktop](desktop.md) |
 | Fix something that is not working | [Help](troubleshooting.md) |
 | Change the code or send a pull request | [Contribute](contributing.md) |
 
@@ -40,7 +41,8 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 
 **Everyday use**
 - [Screenshots](screenshots.md): four ways to capture, the freeze, where files go
-- [Desktop](desktop.md): lock screen, idle, notifications, launcher, clipboard history, glass, monitors, cursor, look and feel
+- [Lock screen](lock-screen.md): the growing frost, the way back in, idle timers
+- [Desktop](desktop.md): notifications, launcher, clipboard history, glass, app colors, monitors, cursor, look and feel
 
 **Help**
 - [Help](troubleshooting.md): problems we have hit and how to fix them, and `whiteout-doctor`

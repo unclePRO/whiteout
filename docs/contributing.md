@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Contribute
 
@@ -17,7 +17,7 @@ whiteout/
 ├── lib/                installer helpers (messages, dnf, files that back up and record changes)
 ├── installer/          vars.sh, steps/ (one file per step), uninstall.sh, audit.py
 ├── packages/           copr.list, fedora.list, optional.list
-├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp, -terminal, -ice, -osd, -launcher
+├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp, -terminal, -ice, -osd, -launcher, -apps, -lock
 ├── themes/
 │   ├── white.json      palette for white mode
 │   ├── black.json      palette for black mode
@@ -125,10 +125,12 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 - [x] Bar: clock calendar with events, Bluetooth pairing, volume and brightness popup, launcher styling
 - [x] Terminal: random cracked ice for every window (off in battery saver), glass sheen, contrast-fitted colors, prompt
 - [x] Screenshots that freeze the screen first
+- [x] Liquid glass, with a plain blur in battery saver; bar colors that match the ice in both modes
+- [x] GTK, Qt, KDE, icon and cursor theming, only inside Hyprland
+- [x] Lock screen with frost that grows until the screen turns off
 
 **Next**
-- [ ] Lock screen polish
-- [ ] GTK, Qt, icon, cursor and font theming (including a glass top bar for apps)
+- [ ] Full-screen glass power menu
 - [ ] Real wallpapers, screenshots, and a license
 - [ ] A way to keep your own edits to `~/.config/hypr` across updates
 - [ ] CI: shellcheck, qmllint, a container dry run

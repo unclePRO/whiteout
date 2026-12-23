@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Terminal
 
@@ -13,12 +13,12 @@ Whiteout's terminal is **kitty**. `Super` + `Q` opens it with `whiteout-terminal
 
 ## Glass and ice
 
-The window is see-through glass: Hyprland blurs whatever is behind it. On top of the glass, kitty draws a picture of cracked ice that is **clear in the middle** (so text stays easy to read) and icy at the corners and sides, with a thin bright rim on the top-left edge, a soft glow just inside the edge, and faint diagonal reflections, like light catching a pane of glass.
+The window is see-through glass: Hyprland blurs whatever is behind it. On top of the glass, kitty draws a picture of cracked ice that is **clear in the middle** (so text stays easy to read) and icy at the corners and sides, with soft, uneven light in the pane.
 
-- **Every window gets its own cracks.** The pictures are drawn on your computer by `whiteout-ice`, so no two windows look the same.
+- **Every window gets its own cracks.** The pictures are drawn on your computer by `whiteout-ice`, so no two windows look the same, and the light falls differently in each. The cracks behave like real ones: they taper to a hair at the tip, and a younger crack stops where it meets an older one.
 - **The picture follows the mode.** White mode has white and blue frost. Black mode has dim, cool teal cracks that stay out of the way of the green text.
 - **Opening a terminal never waits.** A few pictures are drawn ahead of time in the background, at the lowest priority. Drawing one takes about a second of one processor core. It happens right after you open a terminal, then nothing runs until the next one.
-- **Battery saver turns the ice off.** In the saver power mode (the leaf button in the bar's battery menu) windows get kitty's plain blur and nothing else is drawn. Switch back to balanced or performance and the cracks return, in windows that are already open too.
+- **Battery saver turns the ice off.** In the saver power mode (the leaf button in the bar's battery menu) windows get a plain blur and nothing else is drawn. Switch back to balanced or performance and the cracks return, in windows that are already open too.
 - **No Pillow, no random cracks.** The random pictures need `python3-pillow` (the installer adds it). Without it, windows use the two stored pictures in `assets/glass/`.
 
 ```bash
@@ -34,8 +34,9 @@ The ice has its own block in each palette (`glass.ice` in `themes/white.json` an
 | --- | --- | --- |
 | `strength` | 0.2 to 1.5 | How strong the cracks are. Lower is quieter |
 | `plates` | 0 to 4 | How visible the lighter and darker pieces of ice are |
-| `sheen` | 0 to 2 | The glass shine: the bright rim, the inner glow, the reflections. `0` turns them off |
-| `crack`, `glow`, `shade`, `frost`, `tint`, `spec` | `#rrggbb` | The colors of the cracks, their glow, shadow, frost, the tint of the pieces, and the shine |
+| `sheen` | 0 to 2 | How strong the light in the glass is. `0` turns it off |
+| `pane` | 0 to 0.6 | How solid the pane itself is |
+| `crack`, `glow`, `shade`, `frost`, `tint`, `spec`, `body` | `#rrggbb` | The colors of the cracks, their glow, shadow, frost, the tint of the pieces, the light, and the pane |
 
 After a change, run `whiteout-theme render`. New windows pick it up; the pictures already drawn are replaced in the background.
 
@@ -45,7 +46,7 @@ To turn the ice off for good, put this in your own `~/.config/kitty/kitty.conf`,
 background_image none
 ```
 
-How see-through the window is: `glass.terminalOpacity` in the palettes (0.55 white, 0.62 black). `Ctrl` + `Shift` + `A` then `M` or `L` makes the current window more opaque or more glassy; `1` resets.
+How see-through the window is: `glass.terminalOpacity` in the palettes (0.5 white, 0.56 black). `Ctrl` + `Shift` + `A` then `M` or `L` makes the current window more opaque or more glassy; `1` resets.
 
 ## Colors
 

@@ -22,7 +22,7 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | `commands` | copies the scripts, themes, ice pictures and `shell/` to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
 | `wallpapers` | creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, adds the defaults if you have no images |
 | `fonts` | installs the fonts in `assets/fonts` for you (`~/.local/share/fonts/whiteout`) |
-| `config` | copies `config/hypr` to `~/.config/hypr` and `config/quickshell` to `~/.config/quickshell` |
+| `config` | copies `config/hypr` to `~/.config/hypr` and `config/quickshell` to `~/.config/quickshell`, and adds the autostart entry that puts your app settings back on other desktops |
 | `session` | installs the systemd user target that the portals need |
 | `terminal` | makes kitty read the Whiteout settings and theme colors, and adds one prompt line to `~/.bashrc` (`WHITEOUT_NO_PROMPT=1` skips it; `--uninstall` removes it) |
 | `theme` | renders the palette for the first time |
@@ -70,7 +70,6 @@ Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `
 
 ## Not covered yet
 
-- The Quickshell shell (bar, launcher, OSD, control center, notifications, lock screen)
-- GTK, Qt, icon, cursor and font theming
+- The full-screen power menu
 - A choice of default file manager (Super+E opens Dolphin for now)
 - Real wallpapers and screenshots

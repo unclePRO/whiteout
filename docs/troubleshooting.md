@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Help
 
@@ -13,11 +13,13 @@ Find your symptom, run the fix. If nothing here helps, jump to [Reporting a prob
 
 ## Hyprland shows an error bar after a reload
 
-The message names the file and line. It is usually a typo in a file under `~/.config/hypr/modules/`. Fix that line, or go back to the backup from the install:
+The message names the file and line. It is usually a typo in a file under `~/.config/hypr/modules/`. Fix that line, or put Whiteout's own files back from the repository folder:
 
 ```bash
-rm -rf ~/.config/hypr && cp -a ~/.config/hypr.bak ~/.config/hypr
+bash install.sh --only config && hyprctl reload
 ```
+
+Files you edited are saved under `~/.local/state/whiteout/backups/` first.
 
 ## Hyprland ignores my `hyprland.conf`
 
@@ -25,7 +27,35 @@ Hyprland 0.57 no longer reads `hyprland.conf`. Its configuration is `~/.config/h
 
 ## I am stuck on the lock screen
 
-Press `Ctrl` + `Alt` + `F3`, log in, run `pkill -USR1 hyprlock`, then switch back to the desktop (`Ctrl` + `Alt` + `F1` to `F4`; one of them is your session).
+Press `Ctrl` + `Alt` + `F3`, log in, run `pkill -USR1 -x hyprlock`, then switch back to the desktop (`Ctrl` + `Alt` + `F1` to `F4`; one of them is your session). Your open work is still there.
+
+## The lock screen has no frost
+
+Run `whiteout-lock status`, then look at the record of the last lock:
+
+```bash
+cat ~/.local/state/whiteout/lock.log
+```
+
+| You see | What to do |
+| --- | --- |
+| `frost pictures  not drawn yet` | `whiteout-lock prepare`. If it says Pillow is missing: `sudo dnf install python3-pillow` |
+| `idle signal  none yet` | hypridle is not running, or runs with old settings: `pkill hypridle; sleep 1; setsid -f hypridle` |
+| In the log, `no input for` keeps going back to 0 | Something sends input by itself, such as a restless touchpad or mouse. Try with the mouse unplugged |
+| Everything looks right | Wait. After `Super` + `L` the first ice takes about 30 seconds, and any touch starts it again |
+
+## The screen does not dim, lock or turn off by itself
+
+An app can ask the system to stay awake, and a browser playing a video does. That is on purpose. If it happens without one, check that hypridle runs (`pgrep -a hypridle`) and start it with `setsid -f hypridle`.
+
+## An app has the wrong colors
+
+| App | What to do |
+| --- | --- |
+| Dolphin or another KDE app, after a mode switch | Close all its windows and open it again |
+| Dolphin has mixed light and dark colors | `whiteout-theme render`, log out and back in, then open it again. The variables it needs are set at login |
+| GTK apps look plain | `whiteout-apps status`. If the theme is missing: `sudo dnf install adw-gtk3-theme`, then `whiteout-theme render` |
+| KDE Plasma or GNOME looks like Whiteout | Run `whiteout-apps off` there, and please [report it](#reporting-a-problem) |
 
 ## `whiteout-theme: command not found`
 
@@ -58,7 +88,7 @@ pkill quickshell; quickshell -c whiteout
 | Warnings about `implicitWidth ... overrides a member` | Cosmetic, from Quickshell itself. Ignore |
 | No Bluetooth, battery or brightness icon | Hidden on purpose when there is no Bluetooth adapter, battery or backlight |
 | The processor chip never changes color | The temperature sensor was not found. Run `cat $(~/.local/bin/whiteout-cpu-temp)`; if that prints nothing, report your `cat /sys/class/hwmon/hwmon*/name` |
-| The bar is solid in white mode | Hyprland's blur is off, or the layer rule did not load. Run `hyprctl reload` |
+| Nothing shimmers through the bar | Hyprland's blur is off, or the layer rule did not load. Run `hyprctl reload` |
 | A tray app has a letter instead of an icon | The app's icon could not be loaded. The app still works |
 
 Quickshell restarts at login. To restart it by hand: `pkill quickshell; quickshell -c whiteout &`.

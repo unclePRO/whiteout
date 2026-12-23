@@ -3,47 +3,13 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Desktop
 
-*Lock screen, idle, notifications, clipboard, glass, monitors, cursor, and the look.*
+*Notifications, launcher, clipboard, glass, app colors, monitors, cursor, and the look.*
 
-Most of these live in `config/hypr/` in the repository. After editing, run `bash install.sh --only config` to copy the files, then `hyprctl reload`.
-
-## Lock screen
-
-`Super` + `L` locks the screen with **hyprlock**: a blurred copy of what you were looking at, a clock, your username and a password box, in the colors of the current mode. The layout is `themes/templates/hyprlock-config.tpl`; it is generated into `~/.config/hypr/hyprlock.conf`.
-
-> [!WARNING]
-> If you are ever stuck on the lock screen, switch to a text console with `Ctrl` + `Alt` + `F3` (the desktop is on one of `F1` to `F4`), log in, and run `pkill -USR1 hyprlock`. Then switch back to the desktop.
-
-## Idle
-
-**hypridle** watches for inactivity. Settings are in `config/hypr/hypridle.conf`.
-
-| After | What happens |
-| --- | --- |
-| 2.5 minutes | The screen dims to 10% (restored when you move) |
-| 5 minutes | The screen locks |
-| 5.5 minutes | The screen turns off (wakes when you move) |
-
-Change the numbers in the `timeout = ...` lines (seconds). To apply without logging out:
-
-```bash
-pkill hypridle; setsid -f hypridle
-```
-
-The screen also locks before the computer suspends.
-
-> [!NOTE]
-> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot. To turn it on, add a block like this to `hypridle.conf`:
-> ```
-> listener {
->     timeout = 1800
->     on-timeout = systemctl suspend
-> }
-> ```
+Most of these live in `config/hypr/` in the repository. After editing, run `bash install.sh --only config` to copy the files, then `hyprctl reload`. The lock screen and the idle timers have [their own page](lock-screen.md).
 
 ## Notifications
 
@@ -82,13 +48,15 @@ Portals need systemd's `graphical-session.target`, which Hyprland does not start
 
 ## Glass
 
-The frosted look comes from Hyprland blurring whatever is behind a see-through window.
+Whiteout uses Hyprland's liquid glass, the `acrylic` blur: what is behind a window is frosted, and the edges bend it like the rim of a thick pane. White mode tints the glass icy blue; black mode dims what is behind it, so text stays readable on a bright wallpaper.
+
+In the battery saver power mode the glass changes to a plain, cheaper blur by itself, and back when you leave saver.
 
 | What | How it is made see-through | Where to change it |
 | --- | --- | --- |
-| The bar | Drawn translucent in white mode, solid in black mode | `shell.barOpacity` in the palettes |
+| The bar | Slightly see-through in both modes | `shell.barOpacity` in the palettes |
 | Notification popups | Translucent cards | `rules.lua` (layer rule) |
-| kitty | Terminal opacity, plus a cracked-ice picture (see [Terminal](terminal.md)) | `glass.terminalOpacity` in the palettes (0.55 white, 0.62 black) |
+| kitty | Terminal opacity, plus a cracked-ice picture (see [Terminal](terminal.md)) | `glass.terminalOpacity` in the palettes (0.5 white, 0.56 black) |
 | Launcher | A translucent fuzzel window | `glass.launcherAlpha` in the palettes |
 | Other apps | A window rule per app | The `glass_apps` list in `config/hypr/modules/rules.lua` |
 
@@ -108,7 +76,39 @@ local glass_apps = {
 > [!WARNING]
 > Do not add browsers or video players. Their pages would turn see-through too.
 
-The blur itself (`size`, `passes`, `noise`, `contrast`) is in `config/hypr/modules/look.lua`. More passes and a larger size look softer but cost more graphics power. Hyprland 0.57 also has other blur looks; the `variant` line in `look.lua` lists them.
+The blur is in `config/hypr/modules/look.lua`:
+
+| Setting | Value | Meaning |
+| --- | --- | --- |
+| `size`, `passes` | 8, 3 | Softer when higher, but more work for the graphics chip |
+| `clarity` | 0.22 | How much sharp background shows through the frost. 0 is only blur, 1 is clear glass |
+| `refraction` | 40 | How far the edge bends the background, in pixels (0 to 48) |
+| `bulb` | 40 | How wide the curved edge is, in pixels |
+| `aberration` | 0.10 | The faint color split at the edge (0 to 0.25) |
+
+For plain frosted blur all the time, set `GLASS = "kawase"` near the top of the file. The tint and brightness are per mode: `tint`, `tintAlpha` and `brightness` in the `glass` block of the palettes.
+
+## App colors
+
+Inside Hyprland, other apps follow the mode too:
+
+| Apps | What they get |
+| --- | --- |
+| GTK apps (3 and 4) | Whiteout colors, light or dark |
+| Dolphin and other KDE apps | The "Whiteout" color scheme |
+| Other Qt apps | Light or dark, icons and font from the GTK settings |
+| Icons | Papirus, light or dark |
+| Cursor | Breeze, dark in white mode and light in black mode |
+
+**Only Hyprland is changed.** GTK settings are shared between desktops, so Whiteout remembers yours and puts them back when you log in to KDE Plasma or GNOME. Qt and KDE apps are themed through variables that only Hyprland sets.
+
+```bash
+whiteout-apps status    # what is set right now
+whiteout-apps off       # put your own settings back, until the next mode switch or login
+```
+
+> [!NOTE]
+> Most apps change at once when you switch modes. KDE apps such as Dolphin keep the old colors until you open them again.
 
 ## Monitors
 
@@ -126,7 +126,7 @@ hl.monitor({ output = "eDP-1", mode = "1920x1200@144", position = "0x0", scale =
 
 ## Cursor
 
-The size is set in `config/hypr/modules/env.lua` (`XCURSOR_SIZE` and `HYPRCURSOR_SIZE`, both 20). It applies at the next login. To change it now:
+The cursor theme follows the mode (see [App colors](#app-colors)). The size is set in `config/hypr/modules/env.lua` (`XCURSOR_SIZE` and `HYPRCURSOR_SIZE`, both 20). It applies at the next login. To change it now:
 
 ```bash
 THEME=$(gsettings get org.gnome.desktop.interface cursor-theme | tr -d "'")
@@ -145,10 +145,10 @@ Apps that are already open keep the old size until restarted.
 | `border_size` | 1 | Window border thickness in pixels |
 | `gaps_in` | 2 | Space between windows |
 | `gaps_out` | 6 | Space between windows and the screen edge |
-| `rounding` | 4 | Corner radius |
+| `rounding` | 10 | Corner radius. The glass bends light around the corners, which needs a real curve |
 | `shadow` | range 8 | Soft shadow behind windows |
 
-For a bolder look, raise `border_size` to 2 and `rounding` to 10. The border colors come from the theme, so they follow the mode.
+For a bolder look, raise `border_size` to 2. The border colors come from the theme, so they follow the mode.
 
 **One window alone.** When a workspace has a single tiled window, it fills the screen with no gaps, border or rounded corners. As soon as a second window opens, they come back. Floating windows are not affected. The rules are in `rules.lua`.
 
@@ -156,4 +156,4 @@ For a bolder look, raise `border_size` to 2 and `rounding` to 10. The border col
 
 ---
 
-<p align="center"><sub>← <a href="screenshots.md">Screenshots</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="troubleshooting.md">Help</a> →</sub></p>
+<p align="center"><sub>← <a href="lock-screen.md">Lock screen</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="troubleshooting.md">Help</a> →</sub></p>

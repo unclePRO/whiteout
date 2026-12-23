@@ -3,13 +3,13 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Bar
 
 *The top bar, and everything in its dropdowns.*
 
-The bar is a thin strip along the top of the screen, drawn by [Quickshell](https://quickshell.org). In white mode it is frosted glass; in black mode it is solid. It is 30 pixels high, flat, with a soft shadow below it. It follows the current mode and recolors the moment you switch.
+The bar is a thin strip along the top of the screen, drawn by [Quickshell](https://quickshell.org). It is a pane of tinted ice: deep glacier blue with pale text in white mode, near-black with green in black mode, slightly see-through in both, with a thin bright lower edge and a soft shadow. It is 30 pixels high. It follows the current mode and recolors the moment you switch.
 
 ```
  left                          center                 right
@@ -94,7 +94,8 @@ The brightness slider is in the battery dropdown and uses `brightnessctl`. It is
 | Setting | Where |
 | --- | --- |
 | Bar height, fonts, colors | `Theme.qml`, which reads the generated colors. Edit the palette, not the file (see [Theming](theming.md)) |
-| Bar opacity and shadow | `shell` block in `themes/white.json` and `themes/black.json` |
+| Bar opacity, edge and shadow | `shell` block in `themes/white.json` and `themes/black.json` |
+| The bar's own colors | `bar` block in the same files. Dropdowns use the normal palette |
 | Apps menu entries | `LogoButton.qml` |
 | Processor chip look and limits | `CpuButton.qml` |
 | Notification time on screen | `NotificationPopups.qml` |
