@@ -30,7 +30,7 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 
 ## What you get
 
-- A thin top bar: apps menu, workspaces, clock with a calendar and events, tray, CPU, Wi-Fi, Bluetooth (with pairing), sound, battery, brightness and a notification center
+- A thin top bar: apps menu, workspaces, the song that is playing, clock with a calendar and events, tray, CPU, Wi-Fi, Bluetooth (with pairing), sound, battery, brightness and a notification center
 - Liquid glass on the bar, the terminal, the launcher and the notifications: frosted, with edges that bend what is behind them
 - A glass terminal with its own random cracked ice in every window, readable colors and a prompt that shows git, errors and slow commands
 - A themed launcher and a popup for volume and brightness keys
@@ -76,4 +76,6 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 
 Successor to [fedora-hyprland-rice](https://github.com/unclepro/fedora-hyprland-rice). Built on [Hyprland](https://hypr.land) and [Quickshell](https://quickshell.org).
 
-License: to be decided.
+## License
+
+[MIT](LICENSE): use it, change it, share it, and keep the copyright line. Fonts and [wallpapers](wallpapers/CREDITS.md) have their own licenses.

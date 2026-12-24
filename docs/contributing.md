@@ -104,7 +104,7 @@ Every page has the same shape: a one-line summary in italics, short sections, ta
 
 ## Keep it original
 
-Names, wallpapers and artwork in Whiteout are original. Do not add logos, characters or artwork from other brands or franchises.
+Names and artwork in Whiteout are original. The default wallpapers are free photos, listed in [`wallpapers/CREDITS.md`](../wallpapers/CREDITS.md); a new one needs a license that allows sharing, and a line there. Do not add logos, characters or artwork from other brands or franchises.
 
 ## Pull request checklist
 
@@ -130,10 +130,12 @@ Names, wallpapers and artwork in Whiteout are original. Do not add logos, charac
 - [x] GTK, Qt, KDE, icon and cursor theming, only inside Hyprland
 - [x] Lock screen with frost that grows until the screen turns off
 - [x] Full-screen glass power menu, and the rockhopper logo
+- [x] Song widget in the bar
+- [x] MIT license, and free photos as default wallpapers
 - [x] Files for your own Hyprland settings that updates never touch
 
 **Next**
-- [ ] Real wallpapers, screenshots, and a license
+- [ ] Real screenshots
 - [ ] CI: shellcheck, qmllint, a container dry run
 
 ---

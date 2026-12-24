@@ -49,7 +49,7 @@ So if you delete both defaults and add three new images, `a.jpg` is used for whi
 | What | Where |
 | --- | --- |
 | Your wallpapers | `~/Pictures/Wallpapers` (change it with the `WHITEOUT_WALLPAPERS` environment variable) |
-| Default wallpapers in the repo | `wallpapers/` (copied to your folder when missing) |
+| Default wallpapers in the repo | `wallpapers/` (copied to your folder when missing), with [credits](../wallpapers/CREDITS.md) |
 | Your choice per mode | `~/.local/state/whiteout/wallpaper-white` and `wallpaper-black` |
 | hyprpaper settings | `~/.config/hypr/hyprpaper.conf` (only turns the splash text off) |
 

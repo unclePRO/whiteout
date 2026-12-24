@@ -241,7 +241,9 @@ If the file is missing, run `whiteout-theme black` or `white` once. If the file 
 
 ## Wifi or Bluetooth disappear after suspend
 
-Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is a driver problem, not caused by Whiteout, and there is **no confirmed fix yet**. Whiteout does not suspend automatically, so it only happens if you suspend yourself.
+Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is not caused by Whiteout, and Whiteout never suspends on its own, so it only happens if you put the computer to sleep yourself.
+
+The author of Whiteout had the same problem and wrote a small separate tool for it: [wifi-suspend-fix](https://github.com/unclePRO/wifi-suspend-fix). It has a check that tells you whether it can help on your laptop, and an uninstaller. Whiteout does not install it for you.
 
 ## Reporting a problem
 

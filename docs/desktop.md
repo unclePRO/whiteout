@@ -13,18 +13,19 @@ For your own changes use [`~/.config/hypr/user/`](your-settings.md), which updat
 
 ## Power menu
 
-`Super` + `Escape`, or **Power** in the bar's apps menu, turns the whole screen to glass with four large tiles.
+`Super` + `Escape`, or **Power** in the bar's apps menu, turns the whole screen to glass with five large tiles.
 
 | Tile | Key | |
 | --- | --- | --- |
 | Lock | `L` | At once |
+| Sleep | `S` | At once, and locks the screen first |
 | Log out | `O` | Asks for a second press |
 | Restart | `R` | Asks for a second press |
 | Shut down | `P` | Asks for a second press |
 
 Use the letters, the arrow keys and `Enter`, or the mouse. A tile that asks turns red and waits 4 seconds for the second press. `Esc`, a click beside the tiles, or `Super` + `Escape` closes the menu.
 
-There is no Sleep tile, because on some laptops wifi and Bluetooth do not come back after sleep. If yours is fine, set `sleepTile` to `true` in `config/quickshell/whiteout/PowerMenu.qml`. If the bar is not running, a plain list opens instead.
+If wifi or Bluetooth is gone after sleep, see [Help](troubleshooting.md#wifi-or-bluetooth-disappear-after-suspend). To hide the Sleep tile, set `sleepTile` to `false` in `config/quickshell/whiteout/PowerMenu.qml`. If the bar is not running, a plain list opens instead.
 
 ## Notifications
 

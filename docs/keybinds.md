@@ -62,7 +62,7 @@
 | --- | --- |
 | `Super` + `Shift` + `T` | Switch between white and black mode |
 | `Super` + `W` | Choose a wallpaper |
-| `Super` + `Escape` | [Power menu](desktop.md#power-menu): lock, log out, restart, shut down |
+| `Super` + `Escape` | [Power menu](desktop.md#power-menu): lock, sleep, log out, restart, shut down |
 | `Super` + `L` | Lock the screen (see [Lock screen](lock-screen.md)) |
 | `Super` + `Shift` + `R` | Reload the Hyprland config |
 | `Super` + `M` | Exit Hyprland at once, without asking |

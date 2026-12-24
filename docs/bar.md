@@ -13,7 +13,7 @@ The bar is a thin strip along the top of the screen, drawn by [Quickshell](https
 
 ```
  left                          center                 right
- [P] 1 2 3 4 5                 21:45 / Mon 22 Dec     tray cpu wifi bt sound battery sun bell
+ [P] 1 2 3 4 5  song           21:45 / Mon 22 Dec     tray cpu wifi bt sound battery sun bell
 ```
 
 The bar lives in `config/quickshell/whiteout/`. Its settings are described at the end of this page.
@@ -23,7 +23,18 @@ The bar lives in `config/quickshell/whiteout/`. Its settings are described at th
 | Part | What it does |
 | --- | --- |
 | Penguin | Opens the apps menu: launcher, wallpaper picker, screenshot, lock, and the [power menu](desktop.md#power-menu) |
-| Workspaces | Click a number to go to that workspace. A marker sits above the one you are on |
+| Workspaces | Click a number to go to that workspace. The one you are on is in the accent color |
+| Song | Cover, title and artist of what is playing. See [The song](#the-song) |
+
+### The song
+
+It appears when something plays and is gone when nothing does. After a pause it stays for 20 seconds, so you can press play again. It works with every player that supports MPRIS, such as Spotify, mpv or a browser tab.
+
+| Do this | What happens |
+| --- | --- |
+| Hover it | The words make room for three buttons: previous, play / pause, next |
+| Click the empty space left or right of the buttons | A card opens with the cover, the time and a progress bar. Click or drag on the progress bar to jump |
+| Click there again, or anywhere else | The card closes. A click outside only closes it; click once more to reach the window below |
 
 ## Center
 
@@ -98,6 +109,7 @@ The brightness slider is in the battery dropdown and uses `brightnessctl`. It is
 | The bar's own colors | `bar` block in the same files. Dropdowns use the normal palette |
 | Apps menu entries | `LogoButton.qml` |
 | The logo | `rockhopper` and `rockhopperGlow` in `Icon.qml` |
+| The song: width, time it stays after a pause | `NowPlaying.qml` (`fullWidth`, `pauseStay`) |
 | Processor chip look and limits | `CpuButton.qml` |
 | Notification time on screen | `NotificationPopups.qml` |
 

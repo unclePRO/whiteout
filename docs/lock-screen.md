@@ -55,7 +55,7 @@ pkill hypridle; sleep 1; setsid -f hypridle
 ```
 
 > [!NOTE]
-> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot. `idle.conf` has a block at the end that turns it on.
+> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot ([what to do](troubleshooting.md#wifi-or-bluetooth-disappear-after-suspend)). `idle.conf` has a block at the end that turns it on. To sleep now, press `Super` + `Escape`, then `S`.
 
 ## Commands
 
