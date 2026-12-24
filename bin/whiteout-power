@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""whiteout-power: open or close the power menu (lock, log out, restart, shut down).
+"""whiteout-power: open or close the power menu (lock, sleep, log out, restart, shut down).
 
 The menu is drawn by the Quickshell bar (config/quickshell/whiteout/PowerMenu.qml). If the bar is not running, a plain
 list opens instead, so you can always log out or shut down. The key is Super+Escape (config/hypr/modules/binds.lua).
@@ -12,6 +12,7 @@ LOG_OUT = "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl di
 ACTIONS = {
     "Cancel": "",
     "Lock": "loginctl lock-session",
+    "Sleep": "systemctl suspend",
     "Log out": LOG_OUT,
     "Restart": "systemctl reboot",
     "Shut down": "systemctl poweroff",

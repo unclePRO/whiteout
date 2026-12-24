@@ -14,8 +14,8 @@ import QtQuick
 Scope {
     id: root
 
-    // Off because on some laptops wifi and Bluetooth do not come back after sleep. Set to true to get the Sleep tile.
-    readonly property bool sleepTile: false
+    // Set to false to hide the Sleep tile, for example on a laptop that does not wake up properly.
+    readonly property bool sleepTile: true
 
     readonly property var tiles: [
         { label: "Lock", key: "L", icon: "lock", command: "loginctl lock-session" },
