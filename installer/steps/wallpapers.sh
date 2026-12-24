@@ -18,7 +18,7 @@ wallpapers_run() {
   if wallpapers_has_images "$WALLPAPER_DIR"; then
     ok "kept your wallpapers in $(tilde "$WALLPAPER_DIR")"
   else
-    for f in "$REPO_DIR"/wallpapers/*; do
+    for f in "$REPO_DIR"/wallpapers/*.jpg; do
       if [[ -f $f ]]; then
         install_file "$f" "$WALLPAPER_DIR/$(basename -- "$f")" 0644
       fi

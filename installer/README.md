@@ -72,4 +72,4 @@ Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `
 ## Not covered yet
 
 - A choice of default file manager (Super+E opens Dolphin for now)
-- Real wallpapers and screenshots
+- Real screenshots
