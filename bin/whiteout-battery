@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """whiteout-battery: optional battery savings and CPU limits. Off until you turn it on.
 
-  whiteout-battery on        on battery: laptop screen at 60 Hz and light glass; on the charger: everything as before
+  whiteout-battery on        on battery: slower laptop screen (60 Hz) and light glass
+                             on the charger, or in the performance power mode: everything at full speed
   whiteout-battery off       undo that
+  whiteout-battery hz 120    another refresh rate for battery; the nearest one your screen has is used
+  whiteout-battery hz auto   the slowest one from 60 Hz up (the default)
   whiteout-battery status    what is active now
   whiteout-battery turbo off|on     CPU boost (asks for your password)
   whiteout-battery max 60           highest CPU speed in percent, 20 to 100 (asks for your password)
   whiteout-battery reset            full CPU speed again
 
 The CPU limits are gone after a restart. Changing the power mode can also reset them.
-The bar calls "whiteout-battery sync" when you plug or unplug the charger, so nothing runs in the background.
+The bar calls "whiteout-battery sync" when the charger or the power mode changes, so nothing runs in the background.
 monitors.lua and look.lua read the two files this command writes to ~/.local/state/whiteout.
 """
 import json
@@ -41,8 +44,25 @@ def on_battery() -> bool:
     return bool(batteries and plugs) and all(read(s / "online") == "0" for s in plugs)
 
 
+def performance_mode() -> bool:
+    name = "org.freedesktop.UPower.PowerProfiles"
+    try:
+        out = subprocess.run(["busctl", "--system", "get-property", name, "/org/freedesktop/UPower/PowerProfiles",
+                              name, "ActiveProfile"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return '"performance"' in out
+
+
+def wanted_hz() -> int:
+    """The refresh rate chosen with "hz", or 0 for the slowest one from 60 Hz up."""
+    found = re.search(r"^hz (\d+)$", read(ENABLED), re.M)
+    return int(found.group(1)) if found else 0
+
+
 def slow_modes() -> str:
-    """One line per built-in screen: name, slowest mode of at least 59 Hz at the same size, scale."""
+    """One line per built-in screen: name, the mode for battery at the same size, scale."""
+    want = wanted_hz()
     try:
         out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout
         screens = json.loads(out)
@@ -56,14 +76,19 @@ def slow_modes() -> str:
         size = f"{s.get('width')}x{s.get('height')}"
         rates = [float(m.group(1)) for mode in s.get("availableModes", [])
                  if (m := re.fullmatch(re.escape(size) + r"@([0-9.]+)Hz", mode)) and float(m.group(1)) >= 59]
-        if rates and min(rates) < max(rates) - 1:
-            lines.append(f"{name} {size}@{min(rates):.2f} {float(s.get('scale', 1)):.6g}")
+        if not rates:
+            continue
+        rate = min(rates, key=lambda r: (abs(r - want), r)) if want else min(rates)
+        if rate < max(rates) - 1:
+            lines.append(f"{name} {size}@{rate:.2f} {float(s.get('scale', 1)):.6g}")
     return "".join(line + "\n" for line in lines)
 
 
-def sync(battery=None) -> None:
+def sync(battery=None, performance=None, again=False) -> None:
     active = ENABLED.exists() and (on_battery() if battery is None else battery)
-    if active == GLASS.exists():
+    if active:
+        active = not (performance_mode() if performance is None else performance)
+    if active == GLASS.exists() and not (active and again):
         return
     if active:
         STATE.mkdir(parents=True, exist_ok=True)
@@ -114,7 +139,8 @@ def limit(percent: int) -> bool:
 
 def status() -> None:
     print("Battery savings:", "on" if ENABLED.exists() else "off (turn on: whiteout-battery on)")
-    print("Power:          ", "battery" if on_battery() else "charger")
+    print("Power:          ", ("battery" if on_battery() else "charger") + (", performance mode" if performance_mode() else ""))
+    print("Rate on battery:", f"nearest to {wanted_hz()} Hz" if wanted_hz() else "slowest from 60 Hz up")
     print("Active now:     ", "light glass" + "".join(f", {x.split()[0]} at {x.split()[1]}" for x in read(SCREEN).splitlines())
           if GLASS.exists() else "nothing")
     no_turbo, boost = read(CPU / "intel_pstate/no_turbo"), read(CPU / "cpufreq/boost")
@@ -131,7 +157,8 @@ def main(args: list) -> int:
     match args:
         case ["on"]:
             STATE.mkdir(parents=True, exist_ok=True)
-            ENABLED.write_text("whiteout-battery is on\n")
+            if not ENABLED.exists():
+                ENABLED.write_text("whiteout-battery is on\n")
             sync()
             status()
         case ["off"]:
@@ -140,8 +167,15 @@ def main(args: list) -> int:
             status()
         case ["sync"]:
             sync()
-        case ["sync", ("battery" | "charger") as power]:
-            sync(power == "battery")
+        case ["sync", ("battery" | "charger") as power, ("performance" | "normal") as mode]:
+            sync(power == "battery", mode == "performance")
+        case ["hz", n] if n == "auto" or (n.isdigit() and 59 <= int(n) <= 1000):
+            if not ENABLED.exists():
+                print("Turn it on first: whiteout-battery on")
+                return 1
+            ENABLED.write_text("whiteout-battery is on\n" + ("" if n == "auto" else f"hz {int(n)}\n"))
+            sync(again=True)
+            status()
         case ["status"]:
             status()
         case ["turbo", ("on" | "off") as want]:
