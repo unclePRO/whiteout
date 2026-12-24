@@ -7,3 +7,16 @@ hl.monitor({
     position = "auto",
     scale    = 1.25,
 })
+
+-- Optional: "whiteout-battery on" writes a slower mode for the laptop screen here while you run on battery.
+local state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
+local slow = io.open(state .. "/whiteout/battery-screen", "r")
+if slow then
+    for line in slow:lines() do
+        local name, mode, scale = line:match("^([%w%-]+) (%d+x%d+@[%d%.]+) ([%d%.]+)$")
+        if name then
+            hl.monitor({ output = name, mode = mode, position = "auto", scale = tonumber(scale) })
+        end
+    end
+    slow:close()
+end

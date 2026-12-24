@@ -767,7 +767,7 @@ def sync_glass(saver: bool) -> None:
     else:
         note.unlink(missing_ok=True)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
-        kind = "kawase" if saver else "acrylic"
+        kind = "kawase" if saver or (state_dir() / "battery-glass").exists() else "acrylic"
         run(["hyprctl", "eval", 'hl.config({ decoration = { blur = { variant = "%s" } } })' % kind])
 
 

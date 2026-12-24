@@ -54,7 +54,12 @@ Singleton {
 
     readonly property string stateHome: Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")
 
+    property string _raw: ""
+
     function apply(raw) {
+        if (raw === root._raw)
+            return;     // read again below every couple of seconds, nearly always unchanged
+        root._raw = raw;
         try {
             const d = JSON.parse(raw);
             const c = d.colors;

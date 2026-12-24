@@ -30,14 +30,16 @@ BarButton {
         return 0.5 + 0.5 * Math.min(1, (v - warn) / (crit - warn));
     }
 
-    // The icon shows whichever of the three is worst. The value eases over about a second, so it
-    // glows up and cools down instead of flickering with every spike.
-    property real worst: Math.max(
-        severity(SystemStats.cpu, 0, cpuWarn, cpuCrit),
+    // The icon shows whichever of the three is worst, in steps of an eighth, and a CPU load under 30% counts as calm.
+    // This matters for the battery: every change of color redraws the bar and the glass behind it, so on a quiet
+    // computer the color must not change at all.
+    readonly property real level: Math.round(8 * Math.max(
+        severity(SystemStats.cpu, 0.3, cpuWarn, cpuCrit),
         severity(SystemStats.ram, ramWarn - 0.1, ramWarn, ramCrit),
-        SystemStats.temp >= 0 ? severity(SystemStats.temp, tempWarn - 15, tempWarn, tempCrit) : 0)
+        SystemStats.temp >= 0 ? severity(SystemStats.temp, tempWarn - 15, tempWarn, tempCrit) : 0)) / 8
+    property real worst: level
     Behavior on worst {
-        NumberAnimation { duration: 1000; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
     }
 
     function mix(a, b, t) {
@@ -48,6 +50,9 @@ BarButton {
         ? mix(Theme.barMuted, Theme.barWarning, worst / 0.5)
         : mix(Theme.barWarning, Theme.barDanger, (worst - 0.5) / 0.5)
 
+
+    // fresh numbers while the dropdown shows them
+    onHoveredChanged: SystemStats.watched = hovered
 
     Icon {
         anchors.centerIn: parent
@@ -68,13 +73,15 @@ BarButton {
 
             Repeater {
                 model: [
-                    { label: "CPU", frac: SystemStats.cpu, warn: root.cpuWarn + 0.1, crit: root.cpuCrit, text: Math.round(SystemStats.cpu * 100) + "%" },
-                    { label: "RAM", frac: SystemStats.ram, warn: root.ramWarn, crit: root.ramCrit, text: SystemStats.ramUsedGiB.toFixed(1) + " / " + SystemStats.ramTotalGiB.toFixed(1) + " GB" }
+                    { label: "CPU", warn: root.cpuWarn + 0.1, crit: root.cpuCrit },
+                    { label: "RAM", warn: root.ramWarn, crit: root.ramCrit }
                 ]
 
                 delegate: Column {
                     id: stat
                     required property var modelData
+                    readonly property bool isCpu: modelData.label === "CPU"
+                    readonly property real frac: isCpu ? SystemStats.cpu : SystemStats.ram
                     width: parent.width
                     spacing: 3
 
@@ -88,7 +95,9 @@ BarButton {
                         }
                         Text {
                             anchors.right: parent.right
-                            text: stat.modelData.text
+                            text: stat.isCpu
+                                ? Math.round(SystemStats.cpu * 100) + "%"
+                                : SystemStats.ramUsedGiB.toFixed(1) + " / " + SystemStats.ramTotalGiB.toFixed(1) + " GB"
                             color: Theme.text
                             font.pixelSize: 12
                             font.bold: true
@@ -101,10 +110,10 @@ BarButton {
                         radius: 2
                         color: Theme.border
                         Rectangle {
-                            width: parent.width * Math.max(0, Math.min(1, stat.modelData.frac))
+                            width: parent.width * Math.max(0, Math.min(1, stat.frac))
                             height: parent.height
                             radius: 2
-                            color: stat.modelData.frac >= stat.modelData.crit ? Theme.danger : (stat.modelData.frac >= stat.modelData.warn ? Theme.warning : Theme.accent)
+                            color: stat.frac >= stat.modelData.crit ? Theme.danger : (stat.frac >= stat.modelData.warn ? Theme.warning : Theme.accent)
                             Behavior on width {
                                 NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
                             }

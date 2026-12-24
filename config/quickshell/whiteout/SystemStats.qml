@@ -1,4 +1,4 @@
-// CPU load, memory use and CPU temperature, refreshed every 2 seconds.
+// CPU load, memory use and CPU temperature, refreshed every 4 seconds, and every 1.5 while you look at the numbers.
 // Everything is read straight from /proc and /sys, so no extra program is needed.
 pragma Singleton
 
@@ -15,6 +15,7 @@ Singleton {
     property real ram: 0          // 0..1
     property real temp: -1        // degrees C, -1 = unknown
     property string tempPath: ""
+    property bool watched: false  // set by the CPU icon while its dropdown is open
 
     property var _last: null
 
@@ -82,7 +83,7 @@ Singleton {
     }
 
     Timer {
-        interval: 2000
+        interval: root.watched ? 1500 : 4000
         running: true
         repeat: true
         triggeredOnStart: true

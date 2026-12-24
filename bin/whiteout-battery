@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""whiteout-battery: optional battery savings and CPU limits. Off until you turn it on.
+
+  whiteout-battery on        on battery: laptop screen at 60 Hz and light glass; on the charger: everything as before
+  whiteout-battery off       undo that
+  whiteout-battery status    what is active now
+  whiteout-battery turbo off|on     CPU boost (asks for your password)
+  whiteout-battery max 60           highest CPU speed in percent, 20 to 100 (asks for your password)
+  whiteout-battery reset            full CPU speed again
+
+The CPU limits are gone after a restart. Changing the power mode can also reset them.
+The bar calls "whiteout-battery sync" when you plug or unplug the charger, so nothing runs in the background.
+monitors.lua and look.lua read the two files this command writes to ~/.local/state/whiteout.
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+SYS = Path(os.environ.get("WHITEOUT_SYS", "/sys"))
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "whiteout"
+ENABLED, SCREEN, GLASS = STATE / "battery-tune", STATE / "battery-screen", STATE / "battery-glass"
+CPU = SYS / "devices/system/cpu"
+
+
+def read(path: Path) -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def on_battery() -> bool:
+    supplies = sorted((SYS / "class/power_supply").glob("*"))
+    batteries = [s for s in supplies if read(s / "type") == "Battery" and read(s / "scope") != "Device"]
+    if any(read(s / "status") == "Discharging" for s in batteries):
+        return True
+    plugs = [s for s in supplies if read(s / "type") in ("Mains", "USB") and read(s / "online")]
+    return bool(batteries and plugs) and all(read(s / "online") == "0" for s in plugs)
+
+
+def slow_modes() -> str:
+    """One line per built-in screen: name, slowest mode of at least 59 Hz at the same size, scale."""
+    try:
+        out = subprocess.run(["hyprctl", "monitors", "-j"], capture_output=True, text=True, timeout=5).stdout
+        screens = json.loads(out)
+    except (OSError, subprocess.SubprocessError, ValueError):
+        return ""
+    lines = []
+    for s in screens:
+        name = str(s.get("name", ""))
+        if not re.fullmatch(r"(eDP|LVDS|DSI)-[A-Za-z0-9-]+", name):
+            continue
+        size = f"{s.get('width')}x{s.get('height')}"
+        rates = [float(m.group(1)) for mode in s.get("availableModes", [])
+                 if (m := re.fullmatch(re.escape(size) + r"@([0-9.]+)Hz", mode)) and float(m.group(1)) >= 59]
+        if rates and min(rates) < max(rates) - 1:
+            lines.append(f"{name} {size}@{min(rates):.2f} {float(s.get('scale', 1)):.6g}")
+    return "".join(line + "\n" for line in lines)
+
+
+def sync(battery=None) -> None:
+    active = ENABLED.exists() and (on_battery() if battery is None else battery)
+    if active == GLASS.exists():
+        return
+    if active:
+        STATE.mkdir(parents=True, exist_ok=True)
+        SCREEN.write_text(slow_modes())
+        GLASS.write_text("on battery: look.lua uses the light glass. whiteout-battery removes this file again.\n")
+    else:
+        SCREEN.unlink(missing_ok=True)
+        GLASS.unlink(missing_ok=True)
+    if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        subprocess.run(["hyprctl", "reload"], capture_output=True, timeout=10, check=False)
+
+
+def write_root(pairs: list) -> bool:
+    """Write values to kernel files, with sudo."""
+    for path, value in pairs:
+        done = subprocess.run(["sudo", "tee", str(path)], input=f"{value}\n", text=True,
+                              stdout=subprocess.DEVNULL, check=False)
+        if done.returncode:
+            print(f"Could not write {path}", file=sys.stderr)
+            return False
+    return True
+
+
+def turbo(on: bool) -> bool:
+    intel, other = CPU / "intel_pstate/no_turbo", CPU / "cpufreq/boost"
+    if intel.exists():
+        return write_root([(intel, 0 if on else 1)])
+    if other.exists():
+        return write_root([(other, 1 if on else 0)])
+    print("This processor has no boost switch.", file=sys.stderr)
+    return False
+
+
+def limit(percent: int) -> bool:
+    intel = CPU / "intel_pstate/max_perf_pct"
+    if intel.exists():
+        return write_root([(intel, percent)])
+    pairs = []
+    for policy in sorted((CPU / "cpufreq").glob("policy*")):
+        top, low = read(policy / "cpuinfo_max_freq"), read(policy / "cpuinfo_min_freq")
+        if top.isdigit():
+            pairs.append((policy / "scaling_max_freq", max(int(top) * percent // 100, int(low or 0))))
+    if not pairs:
+        print("This processor has no speed limit setting.", file=sys.stderr)
+        return False
+    return write_root(pairs)
+
+
+def status() -> None:
+    print("Battery savings:", "on" if ENABLED.exists() else "off (turn on: whiteout-battery on)")
+    print("Power:          ", "battery" if on_battery() else "charger")
+    print("Active now:     ", "light glass" + "".join(f", {x.split()[0]} at {x.split()[1]}" for x in read(SCREEN).splitlines())
+          if GLASS.exists() else "nothing")
+    no_turbo, boost = read(CPU / "intel_pstate/no_turbo"), read(CPU / "cpufreq/boost")
+    known = no_turbo or boost
+    print("CPU boost:      ", "unknown" if not known else "on" if (no_turbo == "0" or (not no_turbo and boost == "1")) else "off")
+    top, cap = read(CPU / "cpufreq/policy0/cpuinfo_max_freq"), read(CPU / "cpufreq/policy0/scaling_max_freq")
+    percent = read(CPU / "intel_pstate/max_perf_pct")
+    if not percent and top.isdigit() and cap.isdigit():
+        percent = str(round(100 * int(cap) / int(top)))
+    print("CPU speed limit:", f"{percent}%" if percent else "unknown")
+
+
+def main(args: list) -> int:
+    match args:
+        case ["on"]:
+            STATE.mkdir(parents=True, exist_ok=True)
+            ENABLED.write_text("whiteout-battery is on\n")
+            sync()
+            status()
+        case ["off"]:
+            ENABLED.unlink(missing_ok=True)
+            sync()
+            status()
+        case ["sync"]:
+            sync()
+        case ["sync", ("battery" | "charger") as power]:
+            sync(power == "battery")
+        case ["status"]:
+            status()
+        case ["turbo", ("on" | "off") as want]:
+            return 0 if turbo(want == "on") else 1
+        case ["max", n] if n.isdigit() and 20 <= int(n) <= 100:
+            return 0 if limit(int(n)) else 1
+        case ["reset"]:
+            return 0 if turbo(True) and limit(100) else 1
+        case _:
+            print(__doc__.strip())
+            return 0 if args in ([], ["-h"], ["--help"]) else 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

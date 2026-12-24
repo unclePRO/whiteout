@@ -15,13 +15,16 @@ end
 
 -- Glass. "acrylic" is Hyprland's liquid glass: the edges of a window bend what is behind them, like a thick pane.
 -- It has to be worked out live, so it costs the graphics chip more than "kawase" (plain frosted blur).
--- In the battery saver power mode whiteout-ice leaves the file glass-lite here, and the plain blur is used.
+-- The plain blur is used in the battery saver power mode (whiteout-ice leaves the file glass-lite), and on battery
+-- if you turned on whiteout-battery (it leaves the file battery-glass).
 local GLASS = "acrylic"
 local state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
-local lite = io.open(state .. "/whiteout/glass-lite", "r")
-if lite then
-    lite:close()
-    GLASS = "kawase"
+for _, name in ipairs({ "glass-lite", "battery-glass" }) do
+    local lite = io.open(state .. "/whiteout/" .. name, "r")
+    if lite then
+        lite:close()
+        GLASS = "kawase"
+    end
 end
 local pane = ok and type(colors) == "table" and colors.glass or { tint = "rgba(eef5ff14)", brightness = 1.0 }
 

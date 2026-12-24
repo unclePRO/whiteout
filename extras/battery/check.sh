@@ -13,13 +13,23 @@ for b in "$SYS"/class/power_supply/*; do
 done
 [[ -n $BAT ]] || { echo "No battery found."; exit 1; }
 rd() { cat "$1" 2>/dev/null || echo "-"; }
-if [[ "$(rd "$BAT/status")" != Discharging ]]; then echo "Unplug the charger, wait a minute, then run it again."; exit 1; fi
+if [[ "$(rd "$BAT/status")" != Discharging ]]; then 
+  echo "NOT MEASURED: the charger is plugged in (battery status: $(rd "$BAT/status"))."
+  echo "Unplug it, wait a minute, then run this again."
+  [[ -e $OUT ]] && mv -f "$OUT" "$OUT.old" && echo "Your earlier report is now $OUT.old"
+  exit 1
+fi
 
 # Keep the screen from dimming while you do not touch anything
 if [[ -z ${BC_INHIBIT:-} ]] && command -v systemd-inhibit >/dev/null; then
   BC_INHIBIT=1 exec systemd-inhibit --what=idle --who=battery-check --why="measuring" bash "$0"
 fi
 sudo -v || exit 1
+
+# a full battery today, in Wh, and the charge limit
+if [[ -e $BAT/energy_full ]]; then FULL=$(awk -v e="$(rd "$BAT/energy_full")" 'BEGIN { print e / 1e6 }')
+else FULL=$(awk -v c="$(rd "$BAT/charge_full")" -v v="$(rd "$BAT/voltage_min_design")" 'BEGIN { print c * v / 1e12 }'); fi
+LIMIT=$(rd "$BAT/charge_control_end_threshold"); [[ $LIMIT =~ ^[0-9]+$ ]] || LIMIT=100
 
 LPMD=0; PAUSED=0
 restore() {
@@ -47,22 +57,36 @@ ticks() { # cpu ticks per process: pid ticks name
   done
 }
 measure() { # title
-  local s i sum=0 n=0 rap="$SYS/class/powercap/intel-rapl:0/energy_uj" e0 e1 t0 t1 a
+  local s i sum=0 n=0 rap="$SYS/class/powercap/intel-rapl:0/energy_uj" e0 e1 t0 t1 a l0 l1 idle="$SYS/devices/system/cpu/cpuidle"
   echo "  $1: do not touch anything for $((SECS + 12)) seconds..." >&2
   sleep 12
   a=$(mktemp); ticks > "$a"
+  l0="$(rd "$idle/low_power_idle_cpu_residency_us") $(rd "$idle/low_power_idle_system_residency_us")"
   e0=$(sudo cat "$rap" 2>/dev/null); t0=$(date +%s%N)
   # shellcheck disable=SC2024
-  sudo timeout $((SECS + 5)) turbostat --quiet --Summary --interval "$SECS" --num_iterations 1 \
-    --show Busy%,Bzy_MHz,GFX%rc6,Pkg%pc2,Pkg%pc6,Pkg%pc8,Pkg%pc10,CPU%LPI,SYS%LPI,PkgWatt,CorWatt,GFXWatt > "$a.t" 2>/dev/null &
+  sudo timeout $((SECS + 10)) turbostat --quiet --Summary \
+    --show Busy%,Bzy_MHz,GFX%rc6,PkgWatt,CorWatt,GFXWatt \
+    sleep "$SECS" > "$a.t" 2>&1 &
   for (( i = 0; i < SECS; i++ )); do s=$(watts); sum=$((sum + s)); n=$((n + 1)); sleep 1; done
-  e1=$(sudo cat "$rap" 2>/dev/null); t1=$(date +%s%N); wait
+  e1=$(sudo cat "$rap" 2>/dev/null); t1=$(date +%s%N)
+  l1="$(rd "$idle/low_power_idle_cpu_residency_us") $(rd "$idle/low_power_idle_system_residency_us")"; wait
   echo; echo "### $1"
-  awk -v s="$sum" -v n="$n" 'BEGIN { printf "whole laptop:   %.2f W\n", s / n / 1e6 }'
+  awk -v s="$sum" -v n="$n" -v wh="$FULL" -v cap="$LIMIT" 'BEGIN {
+    w = s / n / 1e6; printf "whole laptop:   %.2f W", w
+    if (wh > 0 && w > 0) { printf "  = %.1f hours from 100%%", wh / w; if (cap < 100) printf ", %.1f from your %d%% limit", wh * cap / 100 / w, cap }
+    print "" }'
   if [[ -n $e0 && -n $e1 && $e1 -gt $e0 ]]; then
     awk -v e=$((e1 - e0)) -v t=$((t1 - t0)) 'BEGIN { printf "processor chip: %.2f W\n", e * 1000 / t }'
   fi
-  [[ -s $a.t ]] && cat "$a.t" || echo "(no turbostat)"
+  if [[ $l0 != *-* && $l1 != *-* ]]; then
+    awk -v a="$l0" -v b="$l1" -v t=$((t1 - t0)) 'BEGIN { split(a, x, " "); split(b, y, " ")
+      printf "deepest sleep:  chip %.0f%% of the time, whole system %.0f%%\n", (y[1] - x[1]) * 1e5 / t, (y[2] - x[2]) * 1e5 / t }'
+  fi
+  if command -v turbostat >/dev/null; then
+    head -n 15 "$a.t"
+  else
+    echo "(no turbostat; to add it: sudo dnf install /usr/bin/turbostat)"
+  fi
   echo "busiest programs (% of one core):"
   ticks | awk -v secs="$SECS" -v hz="$(getconf CLK_TCK)" 'NR == FNR { old[$1] = $2; next }
     ($1 in old) && $2 > old[$1] { printf "%6.2f %s\n", ($2 - old[$1]) * 100 / hz / secs, $3 }' "$a" - | sort -rn | head -8

@@ -23,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 
 # Always present on a Fedora desktop install (coreutils, util-linux, procps-ng, systemd, glib2, bash).
 BASE = {
+    "sudo",
     "sh", "bash", "sleep", "date", "cat", "touch", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "chmod", "sed", "awk",
     "grep", "sort", "find", "tac", "tr", "cut", "head", "tail", "tee", "xargs", "dirname", "basename",
     "mktemp", "install", "timeout", "printf", "echo", "test", "true", "false",

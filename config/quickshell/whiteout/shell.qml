@@ -22,4 +22,6 @@ ShellRoot {
     Freeze {}
     // Hands the battery saver state to the terminals' ice pictures (see bin/whiteout-ice).
     IceSync {}
+    // Tells whiteout-battery about the charger (see bin/whiteout-battery).
+    BatterySync {}
 }
