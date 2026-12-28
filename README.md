@@ -35,10 +35,11 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 - A glass terminal with its own random cracked ice in every window, readable colors and a prompt that shows git, errors and slow commands
 - A themed launcher and a popup for volume and brightness keys
 - A wallpaper picker, with a separate wallpaper for each mode
-- A lock screen that slowly freezes over until the screen turns off, and melts when you touch something
+- A lock screen with your picture that slowly freezes over until the screen turns off, and melts when you touch something
 - Colors, icons and cursor for GTK, Qt and KDE apps, only inside Hyprland
 - Screenshots that freeze the screen first, with drawing, and a clipboard history
 - A full-screen glass power menu that asks before it closes anything
+- Draws nothing while the screen is still, with optional battery savings: lower refresh rate, lighter glass, CPU limits
 - Your own Hyprland settings in files that updates never touch
 - An installer that backs up your files and can undo itself
 
@@ -68,6 +69,7 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
 | [Screenshots](docs/screenshots.md) | Four ways to capture, with a freeze |
 | [Lock screen](docs/lock-screen.md) | The frost, the way back in, idle timers |
+| [Battery](docs/battery.md) | Longer battery life, refresh rates, CPU limits |
 | [Desktop](docs/desktop.md) | Power menu, notifications, launcher, clipboard, glass, app colors, monitors |
 | [Help](docs/troubleshooting.md) | Problems and fixes |
 | [Contribute](docs/contributing.md) | Layout, testing, roadmap |

@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Documentation
 
@@ -24,6 +24,8 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 | Change or add wallpapers | [Wallpapers](wallpapers.md) |
 | Take screenshots | [Screenshots](screenshots.md) |
 | Lock the screen, or change when it dims, locks and turns off | [Lock screen](lock-screen.md) |
+| Put my own picture on the lock screen | [Lock screen](lock-screen.md#your-picture) |
+| Get more hours out of the battery, or limit the CPU | [Battery](battery.md) |
 | Tune the glass, app colors, or use the power menu | [Desktop](desktop.md) |
 | Fix something that is not working | [Help](troubleshooting.md) |
 | Change the code or send a pull request | [Contribute](contributing.md) |
@@ -43,12 +45,33 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 
 **Everyday use**
 - [Screenshots](screenshots.md): four ways to capture, the freeze, where files go
-- [Lock screen](lock-screen.md): the growing frost, the way back in, idle timers
+- [Lock screen](lock-screen.md): the growing frost, your picture, the way back in, idle timers
+- [Battery](battery.md): savings on battery, refresh rates, CPU limits, measuring the power use
 - [Desktop](desktop.md): power menu, notifications, launcher, clipboard history, glass, app colors, monitors, cursor, look and feel
 
 **Help**
 - [Help](troubleshooting.md): problems we have hit and how to fix them, and `whiteout-doctor`
 - [Contribute](contributing.md): repo layout, testing, commit style, roadmap
+
+## Every command
+
+Whiteout's commands start with `whiteout-`. Most of them already have a key or a button, so you rarely type them.
+
+| Command | What it does | More |
+| --- | --- | --- |
+| `whiteout-theme` | Switch between white and black | [Theming](theming.md#commands) |
+| `whiteout-wallpaper` | Pick and set wallpapers | [Wallpapers](wallpapers.md#commands) |
+| `whiteout-screenshot` | Take screenshots | [Screenshots](screenshots.md#commands) |
+| `whiteout-lock` | Lock the screen, draw or preview the frost | [Lock screen](lock-screen.md#commands) |
+| `whiteout-battery` | Savings on battery, refresh rate, CPU limits | [Battery](battery.md) |
+| `whiteout-power` | Open the power menu | [Desktop](desktop.md#power-menu) |
+| `whiteout-launcher` | Open the app launcher | [Desktop](desktop.md#launcher) |
+| `whiteout-clipboard` | Open the clipboard history | [Desktop](desktop.md#clipboard-history) |
+| `whiteout-apps` | Give GTK apps the Whiteout look, or take it back | [Desktop](desktop.md#app-colors) |
+| `whiteout-osd` | Change volume or brightness and show the popup | [Bar](bar.md#volume-and-brightness-popup) |
+| `whiteout-terminal`, `whiteout-ice` | Open kitty with its own ice, and draw the ice | [Terminal](terminal.md#glass-and-ice) |
+| `whiteout-doctor` | Check the installation | [Help](troubleshooting.md#check-everything-at-once) |
+| `whiteout-cpu-temp` | Find the temperature sensor, for the bar | |
 
 ## How these pages are written
 

@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Help
 
@@ -43,6 +43,22 @@ cat ~/.local/state/whiteout/lock.log
 | `idle signal  none yet` | hypridle is not running, or runs with old settings: `pkill hypridle; sleep 1; setsid -f hypridle` |
 | In the log, `no input for` keeps going back to 0 | Something sends input by itself, such as a restless touchpad or mouse. Try with the mouse unplugged |
 | Everything looks right | Wait. After `Super` + `L` the first ice takes about 30 seconds, and any touch starts it again |
+
+## My picture is not on the lock screen
+
+Lock and unlock once after you change it. If the simple figure stays:
+
+```bash
+ls -l ~/.face                  # is it there, and may you read it?
+file -L ~/.face                # it must be an image, such as JPEG or PNG
+rm -f ~/.local/state/whiteout/lock-avatar*   # makes it again at the next lock
+```
+
+HEIC photos from an iPhone do not work; save them as JPG first. See [Your picture](lock-screen.md#your-picture).
+
+## The clock is missing on the lock screen for a moment
+
+On a scaled screen, hyprlock can lose a text while it starts. Whiteout sends every text again after a few seconds, so it comes back by itself.
 
 ## The screen does not dim, lock or turn off by itself
 
@@ -84,14 +100,29 @@ pkill quickshell; quickshell -c whiteout
 | --- | --- |
 | Nothing starts, `no such config` | The bar is not installed. Run `bash install.sh --only config` |
 | `TypeError` or `ReferenceError` in the log | A bug. Please [report it](#reporting-a-problem) with those lines |
-| A warning about Qt 6.11.2 and 6.11.3 | The COPR's Quickshell was built against a slightly different Qt. Run `sudo dnf upgrade --refresh quickshell`. Usually harmless |
-| Warnings about `implicitWidth ... overrides a member` | Cosmetic, from Quickshell itself. Ignore |
+| A warning that Quickshell was built against another Qt version | Usually harmless. If the bar crashes, run `sudo dnf upgrade --refresh quickshell` |
+| Warnings with `overrides a member`, or `Failed to register with host portal` | Harmless, not from Whiteout |
 | No Bluetooth, battery or brightness icon | Hidden on purpose when there is no Bluetooth adapter, battery or backlight |
-| The processor chip never changes color | The temperature sensor was not found. Run `cat $(~/.local/bin/whiteout-cpu-temp)`; if that prints nothing, report your `cat /sys/class/hwmon/hwmon*/name` |
+| The processor chip never changes color | Normal on a quiet computer: it starts to warm at 30% CPU load. If it stays calm under heavy load, the temperature sensor may be missing. Run `cat $(~/.local/bin/whiteout-cpu-temp)`; if that prints nothing, report your `cat /sys/class/hwmon/hwmon*/name` |
 | Nothing shimmers through the bar | Hyprland's blur is off, or the layer rule did not load. Run `hyprctl reload` |
 | A tray app has a letter instead of an icon | The app's icon could not be loaded. The app still works |
 
 Quickshell restarts at login. To restart it by hand: `pkill quickshell; quickshell -c whiteout &`.
+
+## The network icon or menu is wrong
+
+The bar shows a cable when one is connected, also while Wi-Fi is on. Compare it with what the system says:
+
+```bash
+nmcli device status
+```
+
+| You see | What to do |
+| --- | --- |
+| The cable is `connected` there, but the bar shows Wi-Fi | Update Whiteout and restart the bar. Quickshell builds from before April 2026 do not know cables, so older versions of the bar missed them |
+| `unmanaged` | NetworkManager does not control this device, so the bar leaves it out |
+| `unavailable` | No cable, or the adapter gets no signal |
+| A new Wi-Fi network does not connect | Usually a wrong password. Try it in a terminal, which shows the error: `nmcli --ask device wifi connect "NAME"` |
 
 ## No sound
 
@@ -182,7 +213,7 @@ Run `whiteout-ice status`. It tells you the mode, the power profile and whether 
 | --- | --- |
 | `ice is off (battery saver)` | Intended: the saver power mode turns the ice off. Choose balanced in the bar's battery menu |
 | Pillow is missing (also in `whiteout-doctor`) | `sudo dnf install python3-pillow`, then `bash install.sh --only theme` |
-| `ice is on`, but still nothing | `grep -E "include|background_image" ~/.config/kitty/kitty.conf ~/.local/state/whiteout/kitty-colors.conf`. Make sure `kitty.conf` includes both Whiteout files and has no `background_image none` of your own. Open the terminal with `Super` + `Q`; a kitty started another way (a launcher entry, `kitty` in a shell) gets the stored picture instead of its own |
+| `ice is on`, but still nothing | `grep -E "include\|background_image" ~/.config/kitty/kitty.conf ~/.local/state/whiteout/kitty-colors.conf`. Make sure `kitty.conf` includes both Whiteout files and has no `background_image none` of your own. Open the terminal with `Super` + `Q`; a kitty started another way (a launcher entry, `kitty` in a shell) gets the stored picture instead of its own |
 
 The cracks are too strong or cover your text? Lower `strength` and `sheen` in `glass.ice` (see [Terminal](terminal.md#make-it-quieter-or-stronger)).
 
@@ -239,6 +270,29 @@ hyprctl reload
 
 If the file is missing, run `whiteout-theme black` or `white` once. If the file exists and the borders still do not follow the mode after a switch, please report it.
 
+## The battery drains fast
+
+Run the check on the [Battery](battery.md#see-where-the-power-goes) page. It shows the power use and the programs behind it.
+
+| You see | What to do |
+| --- | --- |
+| `NOT MEASURED` | The charger is plugged in. Unplug it, wait a minute and run it again |
+| `quickshell` or `Hyprland` at the top, on a still screen | The bar keeps redrawing. Update Whiteout; if it stays, please [report it](#reporting-a-problem) with the report |
+| `setroubleshootd` at the top | SELinux keeps blocking something. See what: `sudo journalctl -t setroubleshoot --since "1 hour ago"` |
+| Another program at the top | Close it, or stop its service from starting at boot |
+
+## The refresh rate does not follow the charger
+
+Run `whiteout-battery status`.
+
+| You see | What to do |
+| --- | --- |
+| `Battery savings: off` | `whiteout-battery on` |
+| `performance mode` | Intended: performance keeps full speed on battery. Choose balanced in the bar's battery menu |
+| `Active now: light glass`, without a screen | Your screen has only one rate, or you chose its highest one. `whiteout-battery hz auto` goes back to the default |
+| The right rate, but `hyprctl monitors` shows another | Your own `settings.lua` sets this screen, and it wins |
+| `Active now: nothing`, on battery in balanced mode | The bar reports the change, so it must be running: see [The bar is missing](#the-bar-is-missing-or-an-icon-is-blank) |
+
 ## Wifi or Bluetooth disappear after suspend
 
 Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is not caused by Whiteout, and Whiteout never suspends on its own, so it only happens if you put the computer to sleep yourself.
@@ -250,14 +304,13 @@ The author of Whiteout had the same problem and wrote a small separate tool for 
 Open an issue on GitHub with the output of:
 
 ```bash
-cat /etc/fedora-release
-hyprctl version | head -3
-whiteout-theme check
-whiteout-wallpaper check
-journalctl --user -b --no-pager | tail -40
+whiteout-doctor
+rpm -q quickshell hyprland
+quickshell log -c whiteout | tail -n 40
+journalctl --user -b --no-pager | tail -n 40
 ```
 
-Add what you pressed and what you expected. A screenshot helps.
+Add what you pressed and what you expected. A screenshot helps. The logs can hold names of your files, networks and programs, so read them before you post.
 
 ---
 

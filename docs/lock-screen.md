@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Lock screen
 
@@ -11,7 +11,7 @@
 
 `Super` + `L` locks the screen. So does the apps menu in the bar, five minutes without input, and going to sleep.
 
-You see your wallpaper for the current mode, softly blurred, with a large clock, the date and a password box. Your open windows are never shown.
+The layout follows KDE Plasma: the clock and date, then your picture, your name and a password box, on your softly blurred wallpaper of the current mode. The song that is playing is at the bottom left, the battery at the bottom right. Your open windows are never shown.
 
 > [!WARNING]
 > **The way back in, if you are ever stuck:** press `Ctrl` + `Alt` + `F3`, log in, and run `pkill -USR1 -x hyprlock`. Then go back to the desktop, which is on one of `Ctrl` + `Alt` + `F1` to `F4`. Your open work is still there.
@@ -27,16 +27,34 @@ Ice grows in from the edges, closes around the clock, and ends in black about tw
 | You touch a key, the mouse or the touchpad | Melts in one smooth motion of under a second, then starts again. It can take up to a second to begin, because hyprlock looks for a new picture once a second |
 | Music or a video keeps the screen on | Still grows and ends in black, but the screen stays on and the clock stays visible |
 
+## Your picture
+
+If you chose a picture in the user settings of KDE or GNOME, it is used. To set or change it yourself, copy a photo to `~/.face`:
+
+```bash
+cp ~/Pictures/me.jpg ~/.face
+```
+
+It shows at the next lock. JPG and PNG work, in any size; the middle is cut out as a circle, so a square photo with your face in the center looks best.
+
+| | |
+| --- | --- |
+| Which one is used | The first of `~/.face`, `~/.face.icon`, and the one from the KDE or GNOME settings |
+| No picture | A simple figure in the colors of the mode |
+| Remove yours | `rm ~/.face` |
+| Your name | The full name of your account, or the login name if there is none. Change it with `sudo usermod -c "Your Name" $USER` |
+
 ## The password box
 
 | It shows | Meaning |
 | --- | --- |
-| Accent-colored edge | Ready, or typing |
-| Amber edge | Checking the password |
+| "Password", thin pale edge | Ready |
+| Dots | Typing |
+| Accent-colored edge | Checking the password |
 | Red edge, "Wrong password" | Try again |
 | "Caps Lock is on" below it | Caps Lock is on |
 
-The bottom corners show the battery and the song that is playing, each only when there is one.
+There are no buttons, because the mouse pointer is hidden on the lock screen. To sleep, use the [power menu](desktop.md#power-menu) before you lock; it locks the screen by itself.
 
 ## Idle
 
@@ -75,11 +93,12 @@ pkill hypridle; sleep 1; setsid -f hypridle
 - The frost is 60 pictures, drawn in the background at the lowest priority when you switch mode or change the wallpaper. They are kept in `~/.cache/whiteout/lock`, roughly 50 to 100 MB for each mode.
 - While the screen is locked, `whiteout-lock` works out how far the frost should be and hyprlock blends from one picture to the next.
 - If `whiteout-lock` stops, the screen **stays locked** with the last picture. If hyprlock crashes, it is started again and the screen stays locked meanwhile.
-- Without `python3-pillow` there is no frost, but locking works the same.
+- Your picture is made ready in `~/.local/state/whiteout/lock-avatar.png`, again only when it or the mode changes.
+- Without `python3-pillow` there is no frost and no picture of you, but locking works the same.
 
 ## Change the look
 
-The layout (clock, text, positions, password box) is `themes/templates/hyprlock-config.tpl`. It is generated into `~/.config/hypr/hyprlock.conf`, so change the template, not the result. Colors come from the `bar` block of the [palettes](theming.md#the-palettes).
+The layout (clock, picture, texts, positions, password box) is `themes/templates/hyprlock-config.tpl`. It is generated into `~/.config/hypr/hyprlock.conf`, so change the template, not the result. Colors come from the `bar` block of the [palettes](theming.md#the-palettes).
 
 The frost itself is set at the top of `bin/whiteout-lock`, in `STYLE`: `light` is the brightness your wallpaper is brought to (0 to 255), `toned` is how strongly it is tinted, `fog` and `ferns` are how strong the haze and the ice crystals are. Look at a change with `whiteout-lock preview`.
 
@@ -87,4 +106,4 @@ If the frost does not appear, see [Help](troubleshooting.md#the-lock-screen-has-
 
 ---
 
-<p align="center"><sub>← <a href="screenshots.md">Screenshots</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="desktop.md">Desktop</a> →</sub></p>
+<p align="center"><sub>← <a href="screenshots.md">Screenshots</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="battery.md">Battery</a> →</sub></p>
