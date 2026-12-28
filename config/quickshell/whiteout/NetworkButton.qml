@@ -2,6 +2,7 @@
 // plugged in, otherwise Wi-Fi with its signal strength, otherwise "offline". Click for a dropdown that
 // lists both the wired connection and the Wi-Fi networks.
 import Quickshell
+import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 
@@ -24,15 +25,93 @@ BarButton {
     readonly property int secOpen: WifiSecurityType.Open
 
     readonly property var devices: list(Networking.devices)
-    readonly property var wiredDevices: devices.filter(d => d.type === DeviceType.Wired)
     readonly property var wifiDevice: devices.find(d => d.type === DeviceType.Wifi) ?? null
-    readonly property bool wiredUp: wiredDevices.some(d => d.state === root.stConnected)
+    readonly property bool wiredUp: wiredDevices.some(d => d.up)
     readonly property var wifiNetworks: wifiDevice
         ? list(wifiDevice.networks).sort((a, b) => (b.connected - a.connected) || (b.signalStrength - a.signalStrength))
         : []
     readonly property var wifiActive: wifiNetworks.find(n => n.connected) ?? null
     readonly property bool wifiUp: wifiActive !== null
     readonly property int level: wifiUp ? Math.max(1, Math.min(3, Math.ceil(wifiActive.signalStrength * 3))) : 0
+
+    // Cables. Quickshell builds from before April 2026 do not know wired devices at all, so NetworkManager is asked
+    // directly: "nmcli monitor" says when something changed, and only then the list is read again.
+    property var wiredDevices: []   // [{ name, up, text }]
+
+    function readWired(text) {
+        const found = [];
+        for (const line of text.split("\n")) {
+            const parts = line.split(":");      // interface:ethernet:state
+            if (parts.length < 3 || parts[1] !== "ethernet" || parts[2] === "unmanaged")
+                continue;
+            const state = parts[2];
+            const up = state.startsWith("connected");
+            found.push({
+                name: parts[0], up: up,
+                text: up ? "Connected" : state.startsWith("connecting") ? "Connecting…"
+                    : state === "unavailable" ? "No cable" : "Not connected"
+            });
+        }
+        if (JSON.stringify(found) !== JSON.stringify(root.wiredDevices))
+            root.wiredDevices = found;
+    }
+
+    Process {
+        id: wiredList
+        running: true
+        environment: ({ LC_ALL: "C" })
+        command: ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device"]
+        stdout: StdioCollector {
+            onStreamFinished: root.readWired(text)
+        }
+    }
+    Process {
+        id: wiredWatch
+        running: true
+        environment: ({ LC_ALL: "C" })
+        command: ["nmcli", "monitor"]
+        stdout: SplitParser {
+            onRead: wiredSoon.restart()
+        }
+        onRunningChanged: if (!running) watchAgain.start()
+    }
+    Timer { // a plug makes several lines at once
+        id: wiredSoon
+        interval: 300
+        onTriggered: wiredList.running = true
+    }
+    Timer { // NetworkManager was restarted
+        id: watchAgain
+        interval: 10000
+        onTriggered: {
+            wiredWatch.running = true;
+            wiredList.running = true;
+        }
+    }
+
+    // Join a new, protected network. Older Quickshell builds have no connectWithPsk; nmcli then reads the
+    // password from its input, so it never shows up in the list of running programs.
+    function join(network, password) {
+        if (typeof network.connectWithPsk === "function") {
+            network.connectWithPsk(password);
+            return;
+        }
+        joiner.password = password;
+        joiner.command = ["nmcli", "--ask", "device", "wifi", "connect", network.name];
+        joiner.stdinEnabled = true;
+        joiner.running = true;
+    }
+    Process {
+        id: joiner
+        property string password: ""
+        onRunningChanged: {
+            if (running) {
+                write(password + "\n");
+                password = "";
+                stdinEnabled = false;   // closes its input
+            }
+        }
+    }
 
     function iconFor(strength) { // icon name for a signal strength 0..1
         return "wifi" + Math.max(1, Math.min(3, Math.ceil(strength * 3)));
@@ -138,7 +217,7 @@ BarButton {
                         anchors.verticalCenter: parent.verticalCenter
                         size: 16
                         name: "ethernet"
-                        color: wiredRow.modelData.state === root.stConnected ? Theme.text : Theme.textMuted
+                        color: wiredRow.modelData.up ? Theme.text : Theme.textMuted
                     }
                     Text {
                         anchors {
@@ -155,8 +234,8 @@ BarButton {
                             right: parent.right
                             verticalCenter: parent.verticalCenter
                         }
-                        text: wiredRow.modelData.state === root.stConnected ? "Connected" : "No cable"
-                        color: wiredRow.modelData.state === root.stConnected ? Theme.success : Theme.textMuted
+                        text: wiredRow.modelData.text
+                        color: wiredRow.modelData.up ? Theme.success : Theme.textMuted
                         font.pixelSize: 12
                     }
                 }
@@ -304,7 +383,7 @@ BarButton {
                             }
                             function submit() {
                                 if (pass.text !== "") {
-                                    net.modelData.connectWithPsk(pass.text);
+                                    root.join(net.modelData, pass.text);
                                     pass.text = "";
                                     net.askPassword = false;
                                 }
