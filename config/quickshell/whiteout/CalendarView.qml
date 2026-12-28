@@ -261,6 +261,12 @@ Column {
                     width: list.width
                     height: 32
                     cornerRadius: 8
+                    active: over.hovered
+
+                    // stays on while the pointer is over the bin, too
+                    HoverHandler {
+                        id: over
+                    }
 
                     Rectangle {
                         id: bar
@@ -308,7 +314,7 @@ Column {
                         width: 24
                         height: 24
                         cornerRadius: 6
-                        visible: item.hovered || removeHover.containsMouse
+                        visible: over.hovered
                         anchors {
                             right: parent.right
                             rightMargin: 4
@@ -321,13 +327,6 @@ Column {
                             size: 14
                             name: "trash"
                             color: Theme.danger
-                        }
-
-                        MouseArea {
-                            id: removeHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.NoButton
                         }
                     }
                 }

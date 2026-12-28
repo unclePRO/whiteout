@@ -61,11 +61,6 @@ Item {
         NumberAnimation { target: ripple; property: "opacity"; from: 0.9; to: 0; duration: 380; easing.type: Easing.OutQuad }
     }
 
-    Item {
-        id: slot
-        anchors.fill: parent
-    }
-
     MouseArea {
         id: area
         anchors {
@@ -89,5 +84,11 @@ Item {
             else
                 root.clicked();
         }
+    }
+
+    // above the click area, so a button inside this button (such as the bin in a row) gets its own clicks
+    Item {
+        id: slot
+        anchors.fill: parent
     }
 }

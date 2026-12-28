@@ -27,9 +27,9 @@ BarButton {
     readonly property var myDevices: devices
         .filter(d => d.paired || d.connected)
         .sort((a, b) => (b.connected - a.connected) || (a.name || "").localeCompare(b.name || ""))
-    // everything else that has a name (devices without one are just noise)
+    // Everything else that has told its name. "name" is never empty: without a real one, it is the address with dashes.
     readonly property var nearbyDevices: devices
-        .filter(d => !d.paired && !d.connected && d.name && d.name !== "")
+        .filter(d => !d.paired && !d.connected && d.deviceName)
         .sort((a, b) => (b.pairing - a.pairing) || a.name.localeCompare(b.name))
         .slice(0, 8)
 
@@ -192,6 +192,12 @@ BarButton {
                         width: parent.width
                         height: 42
                         cornerRadius: 8
+                        active: over.hovered
+
+                        // stays on while the pointer is over the bin, too
+                        HoverHandler {
+                            id: over
+                        }
 
                         onClicked: {
                             if (dev.connected)
@@ -267,7 +273,7 @@ BarButton {
 
                             // forget this device (only shown while the pointer is over the row)
                             BarButton {
-                                visible: row.hovered || forgetHover.containsMouse
+                                visible: over.hovered
                                 width: 24
                                 height: 24
                                 cornerRadius: 6
@@ -279,13 +285,6 @@ BarButton {
                                     size: 14
                                     name: "trash"
                                     color: Theme.danger
-                                }
-
-                                MouseArea {
-                                    id: forgetHover
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    acceptedButtons: Qt.NoButton
                                 }
                             }
                         }
