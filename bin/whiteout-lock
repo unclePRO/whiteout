@@ -22,6 +22,7 @@ import html
 import json
 import math
 import os
+import pwd
 import random
 import re
 import shutil
@@ -495,6 +496,64 @@ def song_text() -> str:
     return ""
 
 
+def user_name() -> str:
+    """Your full name, as KDE shows it, or the login name."""
+    try:
+        me = pwd.getpwuid(os.getuid())
+    except KeyError:
+        return ""
+    return html.escape(me.pw_gecos.split(",")[0].strip() or me.pw_name, quote=False)
+
+
+def picture_of_you():
+    """~/.face, or the picture chosen in KDE's or GNOME's settings."""
+    home = Path.home()
+    try:
+        login = pwd.getpwuid(os.getuid()).pw_name
+    except KeyError:
+        login = ""
+    for path in (home / ".face", home / ".face.icon", Path("/var/lib/AccountsService/icons") / (login or "-")):
+        try:
+            if path.is_file() and os.access(path, os.R_OK):
+                return path
+        except OSError:
+            pass
+    return None
+
+
+def avatar() -> None:
+    """Make the picture for the lock screen (hyprlock cuts it round). Does nothing when it is there already."""
+    you, target, note = picture_of_you(), STATE / "lock-avatar.png", STATE / "lock-avatar"
+    stamp = f"1 {current_mode()} {you} {you.stat().st_mtime_ns if you else ''}"
+    try:
+        if target.is_file() and note.read_text() == stamp:
+            return
+    except OSError:
+        pass
+    from PIL import Image, ImageDraw, ImageOps
+    size, face = 384, None
+    if you:
+        try:
+            with Image.open(you) as im:
+                face = ImageOps.fit(ImageOps.exif_transpose(im).convert("RGBA"), (size, size), Image.LANCZOS)
+        except (OSError, ValueError):
+            face = None
+    look = STYLE[current_mode()]
+    disc = Image.new("RGBA", (size, size), rgb(look["tone"]) + (255,))
+    if face is None:                # nobody chose a picture: head and shoulders
+        face = Image.new("RGBA", (size * 2, size * 2), (0, 0, 0, 0))
+        pen, light = ImageDraw.Draw(face), (255, 255, 255, 205)
+        pen.ellipse((272, 168, 496, 392), fill=light)
+        pen.ellipse((156, 448, 612, 960), fill=light)
+        face = face.resize((size, size), Image.LANCZOS)
+    disc.alpha_composite(face)
+    STATE.mkdir(parents=True, exist_ok=True)
+    temp = STATE / ".lock-avatar.tmp"
+    disc.convert("RGB").save(temp, "PNG")
+    os.replace(temp, target)
+    note.write_text(stamp)
+
+
 def caps_on(root: Path = Path("/sys/class/leds")) -> bool:
     for led in root.glob("*::capslock/brightness"):
         try:
@@ -591,8 +650,13 @@ def lock(attend: bool = False) -> int:
     # Everything except starting hyprlock is decoration, so nothing here may stop the lock.
     pictures = screen = None
     try:
-        for name in () if attend else ("frame", "battery", "song", "caps"):
+        for name in () if attend else ("frame", "name", "battery", "song", "caps"):
             (LIVE / name).unlink(missing_ok=True)
+        write("name", user_name())
+        try:
+            avatar()
+        except Exception as e:
+            print(f"whiteout-lock: no picture of you ({e})", file=sys.stderr)
         pictures = ready_set()
         if pictures:
             screen = Screen(pictures)
