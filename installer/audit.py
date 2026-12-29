@@ -27,7 +27,7 @@ BASE = {
     "sh", "bash", "sleep", "date", "cat", "touch", "cp", "mv", "rm", "mkdir", "rmdir", "ln", "chmod", "sed", "awk",
     "grep", "sort", "find", "tac", "tr", "cut", "head", "tail", "tee", "xargs", "dirname", "basename",
     "mktemp", "install", "timeout", "printf", "echo", "test", "true", "false",
-    "systemctl", "loginctl", "busctl", "pgrep", "pkill", "pidof", "gsettings",
+    "systemctl", "loginctl", "busctl", "pgrep", "pkill", "pidof", "gsettings", "systemd-inhibit",
 }
 # Only used when installed (behind `command -v` or shutil.which), so a list entry is not required.
 OPTIONAL_PROBES = {

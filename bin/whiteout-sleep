@@ -1,0 +1,240 @@
+#!/usr/bin/env python3
+"""whiteout-sleep: sleep on battery when nobody is there, and a record of how good each sleep was.
+
+  whiteout-sleep           the last sleeps: how long, how deep, how much battery they used
+  whiteout-sleep hold      keep the computer awake until this command ends (the bar's "Keep awake" switch)
+
+hypridle runs these:
+  whiteout-sleep auto      nothing was touched for a while: sleep if on battery (hypridle.conf: $sleep_after)
+  whiteout-sleep before    note the battery level before a sleep
+  whiteout-sleep after     write the sleep that just ended to the record
+
+"auto" waits while the charger is in, music plays or "Keep awake" is on, and ends as soon as you touch something.
+"""
+import fcntl
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+SYS = Path(os.environ.get("WHITEOUT_SYS", "/sys"))
+STATE = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "whiteout"
+RUN = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
+RECORD, NOTE = STATE / "sleep.log", RUN / "whiteout-sleep-note"
+AWAKE = "whiteout-awake"            # locked while "Keep awake" is on; whiteout-lock looks at it too
+KEEP = 60                           # sleeps in the record
+LOOK = float(os.environ.get("WHITEOUT_SLEEP_LOOK", 20))      # seconds between two looks while "auto" has to wait
+AGAIN = float(os.environ.get("WHITEOUT_SLEEP_AGAIN", 120))   # woke up, but nobody is there: sleep again after this
+
+
+def read(path: Path) -> str:
+    try:
+        return path.read_text().strip()
+    except OSError:
+        return ""
+
+
+def changed(name: str) -> float:
+    try:
+        return (RUN / name).stat().st_mtime
+    except OSError:
+        return 0.0
+
+
+# ---- battery
+def supplies() -> list:
+    return sorted((SYS / "class/power_supply").glob("*"))
+
+
+def batteries() -> list:
+    return [s for s in supplies() if read(s / "type") == "Battery" and read(s / "scope") != "Device"]
+
+
+def on_battery() -> bool:
+    if any(read(s / "status") == "Discharging" for s in batteries()):
+        return True
+    plugs = [s for s in supplies() if read(s / "type") in ("Mains", "USB") and read(s / "online")]
+    return bool(batteries() and plugs) and all(read(s / "online") == "0" for s in plugs)
+
+
+def energy() -> tuple:
+    """(Wh in the battery now, Wh when full), or (0, 0)"""
+    now = full = 0.0
+    for b in batteries():
+        if read(b / "energy_now").isdigit():
+            now += int(read(b / "energy_now")) / 1e6
+            full += int(read(b / "energy_full") or 0) / 1e6
+        elif read(b / "charge_now").isdigit():
+            volt = int(read(b / "voltage_min_design") or read(b / "voltage_now") or 0) / 1e6
+            now += int(read(b / "charge_now")) / 1e6 * volt
+            full += int(read(b / "charge_full") or 0) / 1e6 * volt
+    return now, full
+
+
+# ---- waiting for the right moment
+def lock_file(name: str):
+    """An open, locked file, or None when somebody else has it"""
+    file = open(RUN / name, "w")
+    try:
+        fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        file.close()
+        return None
+    return file
+
+
+def kept_awake() -> bool:
+    if not (RUN / AWAKE).exists():
+        return False
+    file = lock_file(AWAKE)
+    if file:
+        file.close()
+    return file is None
+
+
+def music() -> bool:
+    try:
+        out = subprocess.run(["playerctl", "-a", "status"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return "Playing" in out.split()
+
+
+def auto() -> int:
+    started = time.time()
+    still, moved = changed("whiteout-still"), changed("whiteout-moved")
+    if still <= moved or started - still < 30:
+        return 0                    # somebody is there (also makes $sleep_after = 0 mean "never")
+    one = lock_file("whiteout-sleep-auto")
+    if one is None:
+        return 0                    # already waiting
+    while changed("whiteout-moved") <= moved:
+        pause = LOOK
+        if on_battery() and not kept_awake() and not music():
+            before()
+            done = subprocess.run(["systemctl", "suspend"], capture_output=True, check=False)
+            # This clock stands still during sleep, so the pause goes on after waking up. If the computer woke by
+            # itself (a closed bag, a network packet) nobody touches it, and it goes back to sleep.
+            pause = AGAIN if done.returncode == 0 else max(LOOK, 60 * (LOOK >= 20))
+        end = time.monotonic() + pause
+        while time.monotonic() < end and changed("whiteout-moved") <= moved:
+            time.sleep(min(2.0, max(0.05, end - time.monotonic())))
+    return 0
+
+
+def hold() -> int:
+    file = lock_file(AWAKE)
+    if file is None:                # somebody may just be looking at it
+        time.sleep(0.2)
+        file = lock_file(AWAKE)
+    if file is None:
+        print("Already kept awake.", file=sys.stderr)
+        return 1
+    os.set_inheritable(file.fileno(), True)
+    if sys.stdin.isatty():
+        print("Awake until you press Ctrl+C.")
+    # "cat" ends when the bar does, so the computer is never kept awake by accident
+    os.execvp("systemd-inhibit", ["systemd-inhibit", "--what=idle", "--who=Whiteout", "--why=Keep awake", "cat"])
+
+
+# ---- the record
+def slept_so_far() -> float:
+    """Seconds this computer has been asleep since it started"""
+    return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
+
+
+def before() -> None:
+    NOTE.write_text(json.dumps({"at": time.time(), "slept": slept_so_far(), "wh": energy()[0], "battery": on_battery()}))
+
+
+def after() -> int:
+    try:
+        note = json.loads(NOTE.read_text())
+        NOTE.unlink()
+    except (OSError, ValueError):
+        return 0
+    slept = slept_so_far() - note["slept"]
+    if slept < 5:
+        return 0
+    deep = read(SYS / "power/suspend_stats/last_hw_sleep")
+    time.sleep(float(os.environ.get("WHITEOUT_SLEEP_SETTLE", 4)))       # the battery needs a moment to tell its new level
+    now, full = energy()
+    entry = {"at": note["at"], "slept": slept, "deep": int(deep) / 1e6 if deep.isdigit() else None,
+             "wh": note["wh"] - now, "full": full, "battery": bool(note["battery"] and on_battery())}
+    STATE.mkdir(parents=True, exist_ok=True)
+    lines = read(RECORD).splitlines()[-(KEEP - 1):] + [json.dumps(entry)]
+    new = RECORD.with_suffix(".new")
+    new.write_text("\n".join(lines) + "\n")
+    new.replace(RECORD)
+    return 0
+
+
+def length(seconds: float) -> str:
+    minutes = round(seconds / 60)
+    return f"{minutes // 60} h {minutes % 60:02d} min" if minutes >= 60 else f"{minutes} min"
+
+
+def sleep_after() -> int:
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "hypr"
+    text = read(config / "hypridle.conf") + "\n" + read(config / "user/idle.conf")
+    found = re.findall(r"(?m)^\s*\$sleep_after\s*=\s*(\d+)", text)
+    return int(found[-1]) if found else 0
+
+
+def show() -> int:
+    wait = sleep_after()
+    print("Sleeps by itself:", f"on battery, after {length(wait)} without input" if wait else "never")
+    print("Keep awake:      ", "on" if kept_awake() else "off")
+    entries = []
+    for line in read(RECORD).splitlines():
+        try:
+            entries.append(json.loads(line))
+        except ValueError:
+            continue
+    if not entries:
+        print("\nNo sleep recorded yet.")
+        return 0
+    print(f"\n{'started':<14}{'asleep':<14}{'deep sleep':<13}battery used")
+    for e in entries[-15:]:
+        start = time.strftime("%d %b %H:%M", time.localtime(e["at"]))
+        deep = "unknown" if e["deep"] is None else f"{min(100, 100 * e['deep'] / e['slept']):.0f}%"
+        if not e["battery"]:
+            used = "on the charger"
+        elif not e["full"]:
+            used = "unknown"
+        else:
+            percent = max(0.0, 100 * e["wh"] / e["full"])
+            used = f"{percent:.1f}%"
+            if e["slept"] >= 1800:  # a short sleep says nothing about an hour
+                used += f"  ({percent / (e['slept'] / 3600):.1f}% per hour)"
+        print(f"{start:<14}{length(e['slept']):<14}{deep:<13}{used}")
+    print("\nGood: deep sleep above 90% and about 1% per hour or less, over an hour or more.")
+    return 0
+
+
+def main(args: list) -> int:
+    match args:
+        case [] | ["status"]:
+            return show()
+        case ["auto"]:
+            return auto()
+        case ["hold"]:
+            return hold()
+        case ["before"]:
+            before()
+        case ["after"]:
+            return after()
+        case _:
+            print(__doc__.strip())
+            return 0 if args in (["-h"], ["--help"]) else 2
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except KeyboardInterrupt:
+        sys.exit(130)

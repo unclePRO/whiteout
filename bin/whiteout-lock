@@ -373,6 +373,18 @@ def screen_off_after(text: str = None):
     return min(found) if found else None
 
 
+def kept_awake() -> bool:
+    """True while "Keep awake" is on in the bar: whiteout-sleep holds a lock on this file."""
+    try:
+        with open(runtime() / "whiteout-awake") as file:
+            fcntl.flock(file, fcntl.LOCK_SH | fcntl.LOCK_NB)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    return False
+
+
 def idle_seconds(now: float):
     """How long nothing was touched, or None if hypridle does not tell us (an older hypridle.conf)."""
     def touched(name):
@@ -380,6 +392,8 @@ def idle_seconds(now: float):
             return (runtime() / name).stat().st_mtime
         except OSError:
             return None
+    if kept_awake():
+        return 0.0              # the screen will not turn off, so the frost must not grow over it
     still, moved = touched("whiteout-still"), touched("whiteout-moved")
     if still is None and moved is None:
         return None

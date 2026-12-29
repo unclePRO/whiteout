@@ -1,5 +1,6 @@
 // Battery icon with a fill level (and a bolt while charging). It hides itself on a desktop.
-// Click for the percentage, time left, health, the screen brightness and the power mode.
+// Click for the percentage, time left, health, the screen brightness, the power mode and "Keep awake".
+// A dot on the icon means that the computer is kept awake.
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
@@ -74,6 +75,23 @@ BarButton {
         }
     }
 
+    Rectangle {
+        visible: keepAwake.running
+        width: 6
+        height: 6
+        radius: 3
+        x: parent.width - 7
+        y: 2
+        color: Theme.barAccent
+    }
+
+    // ---- keep awake: no dimming, no lock, no sleep while this runs. It reads from the bar, so it ends when the bar ends.
+    Process {
+        id: keepAwake
+        command: [Quickshell.env("HOME") + "/.local/bin/whiteout-sleep", "hold"]
+        stdinEnabled: true
+    }
+
     // ---- screen brightness (hidden when brightnessctl finds no backlight, e.g. on a desktop)
     property real brightness: 0.5
     property bool hasBrightness: false
@@ -120,7 +138,7 @@ BarButton {
                 spacing: 10
                 Text {
                     text: Math.round(root.level * 100) + "%"
-                    color: root.tint
+                    color: root.low ? Theme.danger : (root.charging ? Theme.success : Theme.text)
                     font.pixelSize: 26
                     font.bold: true
                 }
@@ -273,6 +291,56 @@ BarButton {
                                 name: mode.modelData.icon
                                 color: mode.active ? Theme.accent : Theme.textMuted
                             }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.border
+            }
+
+            Item {
+                width: parent.width
+                height: 26
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: keepAwake.running = !keepAwake.running
+                }
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Keep awake"
+                    color: Theme.text
+                    font.pixelSize: 13
+                }
+
+                Rectangle {
+                    width: 34
+                    height: 18
+                    radius: 9
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                    }
+                    color: keepAwake.running ? Theme.accent : Theme.border
+                    Behavior on color {
+                        ColorAnimation { duration: 140 }
+                    }
+
+                    Rectangle {
+                        width: 14
+                        height: 14
+                        radius: 7
+                        y: 2
+                        x: keepAwake.running ? parent.width - width - 2 : 2
+                        color: keepAwake.running ? Theme.accentContrast : Theme.textMuted
+                        Behavior on x {
+                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
                         }
                     }
                 }
