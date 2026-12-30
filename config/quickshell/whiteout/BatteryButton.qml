@@ -99,7 +99,7 @@ BarButton {
     Process {
         id: readBrightness
         running: true
-        command: ["brightnessctl", "-m"]
+        command: ["brightnessctl", "-e4", "-n2", "-m"]    // the same curve as whiteout-osd, so the menu and the popup agree
         stdout: StdioCollector {
             onStreamFinished: {
                 // one line: device,class,current,percent%,max
@@ -116,7 +116,7 @@ BarButton {
     Timer {
         id: sendBrightness
         interval: 80
-        onTriggered: Quickshell.execDetached(["brightnessctl", "set", Math.max(1, Math.round(root.brightness * 100)) + "%"])
+        onTriggered: Quickshell.execDetached(["brightnessctl", "-e4", "-n2", "set", Math.max(1, Math.round(root.brightness * 100)) + "%"])
     }
 
     onClicked: {
