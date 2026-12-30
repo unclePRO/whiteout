@@ -39,6 +39,7 @@ hl.layer_rule({
     match = { namespace = "^whiteout-bar$" },
 
     blur         = true,
+    blur_popups  = true,      -- the menus of the bar are frosted glass, too
     ignore_alpha = 0.5,
 })
 

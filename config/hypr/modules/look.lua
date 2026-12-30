@@ -89,6 +89,46 @@ hl.config({
     },
 })
 
+-- The tabs of a window group (Super + G): small panes in the colors of the mode. The open one has a hint of the accent,
+-- like the selected row in the launcher.
+if ok and type(colors) == "table" then
+    local raw, open = colors.raw, ""
+    for i = 1, 5, 2 do
+        local a, b = tonumber(raw.surface:sub(i, i + 1), 16), tonumber(raw.accent:sub(i, i + 1), 16)
+        open = open .. string.format("%02x", math.floor(a + (b - a) * 0.25 + 0.5))
+    end
+    hl.config({
+        group = {
+            col = {
+                border_active          = active_border,
+                border_inactive        = inactive_border,
+                border_locked_active   = active_border,
+                border_locked_inactive = inactive_border,
+            },
+            groupbar = {
+                font_size        = 10,
+                height           = 20,
+                gradients        = true,    -- a filled tab instead of a thin line
+                indicator_height = 0,
+                gaps_in          = 2,
+                gaps_out         = 2,
+                rounding         = 6,
+                gradient_rounding           = 6,
+                gradient_round_only_edges   = false,
+                blur             = true,
+                text_color          = "rgba(" .. raw.text .. "ff)",
+                text_color_inactive = "rgba(" .. raw.textMuted .. "ff)",
+                col = {
+                    active          = "rgba(" .. open .. "e6)",
+                    inactive        = "rgba(" .. raw.surface .. "e6)",
+                    locked_active   = "rgba(" .. open .. "e6)",
+                    locked_inactive = "rgba(" .. raw.surface .. "e6)",
+                },
+            },
+        },
+    })
+end
+
 hl.config({
     misc = {
         force_default_wallpaper = 0,     -- 0 = never show Hyprland's built-in mascot wallpapers (hyprpaper handles wallpapers)

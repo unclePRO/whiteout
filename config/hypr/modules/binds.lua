@@ -66,7 +66,7 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-wallpaper 
 -- Whiteout: lock the screen (hypridle then runs hyprlock)
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("loginctl lock-session"))
 
--- Whiteout: power menu (lock, log out, restart, shut down); press again or Esc to close it
+-- Whiteout: power menu (lock, sleep, log out, restart, shut down); press again or Esc to close it
 hl.bind(mainMod .. " + ESCAPE", hl.dsp.exec_cmd("$HOME/.local/bin/whiteout-power"))
 
 -- Whiteout: screenshots (saved in ~/Pictures/Screenshots)

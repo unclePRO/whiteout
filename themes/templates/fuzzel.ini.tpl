@@ -4,6 +4,7 @@
 
 [main]
 font=sans-serif:size=13
+icon-theme={{ meta.icons }}
 prompt=">  "
 terminal=kitty -e
 layer=overlay
