@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 594 48" width="594" height="48" role="img" aria-label="You see BLACK mode. Switch GitHub to light to see WHITE">
+  <rect width="594" height="48" rx="24" fill="#D92D20"/>
+  <circle cx="30" cy="24" r="10" fill="none" stroke="#fff" stroke-width="2"/><path d="M30,14 a10,10 0 0 0 0,20 z" fill="#fff"/>
+  <text x="56" y="30" textLength="510" lengthAdjust="spacingAndGlyphs" font-family="Inter, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#fff" xml:space="preserve"><tspan font-weight="500">You see </tspan><tspan font-weight="800">BLACK</tspan><tspan font-weight="500"> mode. Switch GitHub to light to see </tspan><tspan font-weight="800">WHITE</tspan></text>
+</svg>

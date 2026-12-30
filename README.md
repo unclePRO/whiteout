@@ -9,6 +9,8 @@
 <img alt="Hyprland 0.57" src="https://img.shields.io/badge/Hyprland-0.57-0B1620?style=flat-square">
 <img alt="Status: early development" src="https://img.shields.io/badge/status-early%20development-39FF14?style=flat-square&labelColor=0B1620">
 
+<a href="https://github.com/settings/appearance"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/switch-black.svg"><img alt="The pictures follow your GitHub theme. Switch it to see the other mode." src="docs/images/switch-white.svg" width="594"></picture></a>
+
 </div>
 
 <p align="center"><img alt="The same desktop in both modes: white on the left, black on the right" src="docs/images/modes.webp" width="100%"></p>
@@ -37,7 +39,7 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 
 ## A closer look
 
-These pictures follow your GitHub theme: open this page in light and in dark mode to see both looks.
+These pictures follow your GitHub theme. [Switch it](https://github.com/settings/appearance) to see the other mode.
 
 | Every terminal has its own cracks | The lock screen freezes over |
 | :---: | :---: |
