@@ -3,8 +3,6 @@
 <img alt="Whiteout" src="docs/images/banner-light.svg#gh-light-mode-only" width="100%">
 <img alt="Whiteout" src="docs/images/banner-dark.svg#gh-dark-mode-only" width="100%">
 
-<br>
-
 **Blizzard-white or dark-forest black. One keypress.**
 
 <img alt="Fedora 44 | 45" src="https://img.shields.io/badge/Fedora-44%20%7C%2045-23699F?style=flat-square&logo=fedora&logoColor=white">
