@@ -95,3 +95,8 @@ Successor to [fedora-hyprland-rice](https://github.com/unclepro/fedora-hyprland-
 ## License
 
 [MIT](LICENSE): use it, change it, share it, and keep the copyright line. Fonts and [wallpapers](wallpapers/CREDITS.md) have their own licenses.
+
+## Notes
+
+- This project was built with AI assistance.
+- The design is inspired by Monster Energy White and Monster Energy Black. Whiteout is a fan project and is not connected to Monster Energy.
