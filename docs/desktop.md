@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Desktop
 
@@ -15,6 +15,8 @@ For your own changes use [`~/.config/hypr/user/`](your-settings.md), which updat
 
 `Super` + `Escape`, or **Power** in the bar's apps menu, turns the whole screen to glass with five large tiles.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/power-black.webp"><img alt="The power menu: lock, sleep, log out, restart, shut down" src="images/power-white.webp" width="800"></picture></p>
+
 | Tile | Key | |
 | --- | --- | --- |
 | Lock | `L` | At once |
@@ -25,11 +27,15 @@ For your own changes use [`~/.config/hypr/user/`](your-settings.md), which updat
 
 Use the letters, the arrow keys and `Enter`, or the mouse. A tile that asks turns red and waits 4 seconds for the second press. `Esc`, a click beside the tiles, or `Super` + `Escape` closes the menu.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/power-ask-black.webp"><img alt="The shut down tile is red and says: Press again" src="images/power-ask-white.webp" width="660"></picture></p>
+
 If wifi or Bluetooth is gone after sleep, see [Help](troubleshooting.md#wifi-or-bluetooth-disappear-after-suspend). To hide the Sleep tile, set `sleepTile` to `false` in `config/quickshell/whiteout/PowerMenu.qml`. If the bar is not running, a plain list opens instead.
 
 ## Notifications
 
 The [bar](bar.md#notifications) shows notifications. Popups appear in the top-right corner and hide after about 6 seconds; urgent ones have a red border and stay until you close them. The bell on the bar keeps the history and has do-not-disturb. Colors follow the current mode.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/popups-black.webp"><img alt="Three notification popups, one with buttons" src="images/popups-white.webp" width="376"></picture></p>
 
 ```bash
 notify-send "Hello" "A test notification"
@@ -42,9 +48,13 @@ Only one program can show notifications at a time. If another one (mako, dunst, 
 
 `Super` + `R` opens the app launcher, **fuzzel**, through `whiteout-launcher`: a rounded, slightly see-through list in the colors of the current mode, with the accent on the selected row. Type to search, `Enter` to open, `Esc` or `Super` + `R` again to close. The clipboard picker uses the same look. The style comes from the generated `~/.local/state/whiteout/fuzzel.ini`, so your own `~/.config/fuzzel/fuzzel.ini` is not used by Whiteout and not touched. To change the look, edit `themes/templates/fuzzel.ini.tpl`.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/launcher-black.webp"><img alt="The launcher with a list of apps" src="images/launcher-white.webp" width="440"></picture></p>
+
 ## Clipboard history
 
 Press `Super` + `Shift` + `V` to see what you copied before, pick one, and it goes back on the clipboard. Text and images are both kept. The history is collected in the background from login.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/clipboard-black.webp"><img alt="The clipboard history" src="images/clipboard-white.webp" width="440"></picture></p>
 
 ```bash
 cliphist wipe             # clear the whole history
@@ -66,7 +76,7 @@ Portals need systemd's `graphical-session.target`, which Hyprland does not start
 
 Whiteout uses Hyprland's liquid glass, the `acrylic` blur: what is behind a window is frosted, and the edges bend it like the rim of a thick pane. White mode tints the glass icy blue; black mode dims what is behind it, so text stays readable on a bright wallpaper.
 
-In the battery saver power mode the glass changes to a plain, cheaper blur by itself, and back when you leave saver.
+In the battery saver power mode the glass changes to a plain, cheaper blur by itself, and back when you leave saver. With [`whiteout-battery on`](battery.md) that also happens whenever you run on battery.
 
 | What | How it is made see-through | Where to change it |
 | --- | --- | --- |
@@ -108,12 +118,14 @@ For plain frosted blur all the time, set `GLASS = "kawase"` near the top of the 
 
 Inside Hyprland, other apps follow the mode too:
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/files-black.webp"><img alt="Dolphin in the colors of the mode" src="images/files-white.webp" width="800"></picture></p>
+
 | Apps | What they get |
 | --- | --- |
 | GTK apps (3 and 4) | Whiteout colors, light or dark |
 | Dolphin and other KDE apps | The "Whiteout" color scheme |
 | Other Qt apps | Light or dark, icons and font from the GTK settings |
-| Icons | Papirus, light or dark |
+| Icons | Papirus, light or dark, also in the launcher |
 | Cursor | Breeze, dark in white mode and light in black mode |
 
 **Only Hyprland is changed.** GTK settings are shared between desktops, so Whiteout remembers yours and puts them back when you log in to KDE Plasma or GNOME. Qt and KDE apps are themed through variables that only Hyprland sets.
@@ -128,7 +140,7 @@ whiteout-apps off       # put your own settings back, until the next mode switch
 
 ## Monitors
 
-Display settings are in `config/hypr/modules/monitors.lua`. Whiteout uses the highest refresh rate your screen offers (`highrr`) at scale 1.25. List your screens and modes:
+Display settings are in `config/hypr/modules/monitors.lua`. Whiteout uses the highest refresh rate your screen offers (`highrr`) at scale 1.25. [`whiteout-battery on`](battery.md#save-power-on-battery) lowers it on battery. List your screens and modes:
 
 ```bash
 hyprctl monitors
@@ -172,4 +184,4 @@ For a bolder look, raise `border_size` to 2. The border colors come from the the
 
 ---
 
-<p align="center"><sub>← <a href="lock-screen.md">Lock screen</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="troubleshooting.md">Help</a> →</sub></p>
+<p align="center"><sub>← <a href="battery.md">Battery</a> &nbsp;·&nbsp; <a href="#top">Back to top</a> &nbsp;·&nbsp; <a href="troubleshooting.md">Help</a> →</sub></p>

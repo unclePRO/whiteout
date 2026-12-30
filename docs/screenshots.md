@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Screenshots
 
@@ -22,11 +22,17 @@ Screenshots are saved to `~/Pictures/Screenshots` as `screenshot-YYYYMMDD-HHMMSS
 
 The moment you press the key, the screen **freezes**: Whiteout takes the picture first and shows it still, so a video, a clock or an animation stops exactly where you saw it, like the Windows snipping tool. Drag a rectangle with the mouse. The selection box uses the accent color of the current mode. Press `Esc` to cancel; the screen unfreezes either way.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/screenshot-select-black.webp"><img alt="The frozen, dimmed screen with a bright selected region" src="images/screenshot-select-white.webp" width="760"></picture></p>
+
 The picture is cut from the frozen copy, so the selection box and the dimming never end up in your screenshot. If the bar is not running or Pillow is missing, there is no freeze: the picture is taken right after you select, as a fallback.
 
 ## Drawing on a screenshot
 
-`Alt` + `Print` copies the region to the clipboard first, then opens it fullscreen in **satty** so you can add arrows, boxes, text and highlights. Use the toolbar:
+`Alt` + `Print` copies the region to the clipboard first, then opens it fullscreen in **satty** so you can add arrows, boxes, text and highlights.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/screenshot-draw-black.webp"><img alt="A screenshot with a red box, an arrow and a note drawn on it" src="images/screenshot-draw-white.webp" width="760"></picture></p>
+
+Use the toolbar:
 
 - **Save** writes the annotated image to `~/Pictures/Screenshots`.
 - **Copy** replaces the clipboard with the annotated version.
@@ -48,9 +54,15 @@ Set `WHITEOUT_SCREENSHOTS` to save somewhere other than `~/Pictures/Screenshots`
 
 `grim`, `slurp` and `wl-clipboard`, plus `satty` for drawing. The freeze needs the Quickshell bar running and `python3-pillow`. If one is missing, a notification and the terminal name the exact package to install.
 
-## Taking screenshots for the project
+## Pictures for these pages
 
-Switch to each mode with `Super` + `Shift` + `T` and press `Shift` + `Print`. Save them in `docs/images/` as `white.png` and `black.png`. Use a clean desktop, one terminal and one file manager open.
+The pictures in `docs/images/` come in pairs, `name-white.webp` and `name-black.webp`, and GitHub shows the one that fits the reader's theme. To replace one, press `Print`, select the part, do the same in the other mode, and convert both (`sudo dnf install libwebp-tools`):
+
+```bash
+cwebp -q 85 screenshot.png -o docs/images/name-white.webp
+```
+
+Use example names on them, not your own files, networks or messages.
 
 ---
 

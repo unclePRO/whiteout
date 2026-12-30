@@ -18,9 +18,8 @@ BarButton {
         return model ? Array.from(model.values) : [];
     }
 
-    // ConnectionState values (Quickshell.Networking). The enum name itself does not resolve in the real
-    // Quickshell 0.3 ("ConnectionState is not defined"), so the numbers are used: Connecting=1, Connected=2.
-    readonly property int stConnected: 2
+    // Connection states as numbers, because the enum has another name in older Quickshell builds:
+    // Connecting=1.
     readonly property int stConnecting: 1
     readonly property int secOpen: WifiSecurityType.Open
 

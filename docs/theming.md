@@ -3,11 +3,13 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Theming
 
 *How the two modes work, the palettes, and how to add your own app.*
+
+<p align="center"><img alt="The same desktop in both modes: white on the left, black on the right" src="images/modes-tiled.webp" width="860"></p>
 
 One command changes everything at once. Each mode is a small file of colors. Templates turn those colors into the config file each app understands, and a script reloads the apps.
 
@@ -47,6 +49,7 @@ themes/black.json ─┘   (targets.json)        ├─ bar, launcher, notificat
 | `hyprlock-config.tpl` | `~/.config/hypr/hyprlock.conf` |
 | `quickshell-colors.json.tpl` | `~/.local/state/whiteout/quickshell-colors.json` (the bar reads this) |
 | `fuzzel.ini.tpl` | `~/.local/state/whiteout/fuzzel.ini` (the launcher reads this) |
+| `fastfetch.jsonc.tpl` | `~/.local/state/whiteout/fastfetch.jsonc` (the [penguin](terminal.md#the-penguin) with the system info) |
 | `gtk3.css.tpl` | `~/.local/share/themes/Whiteout-white` and `Whiteout-black` (always both) |
 | `gtk4.css.tpl` | `~/.local/state/whiteout/gtk4.css`, loaded by one line in `~/.config/gtk-4.0/gtk.css` |
 | `kde.colors.tpl`, `kdeglobals.tpl` | `~/.local/state/whiteout/hyprland/` (only apps started in Hyprland look there) |

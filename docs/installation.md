@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Install
 
@@ -15,6 +15,7 @@
 | --- | --- |
 | OS | Fedora 44 or 45 |
 | Compositor | Hyprland 0.57 or newer, from the `nett00n/hyprland` COPR (the installer enables it for you) |
+| Bar | Quickshell, installed for you. A build from February 2026 or newer |
 | Login | Any login manager that lists a Hyprland session. Do not use auto-login (see [Help](troubleshooting.md#kwallet-asks-for-a-password-at-every-login)). |
 | Config format | Hyprland 0.57 reads only `hyprland.lua`. It no longer reads `hyprland.conf`. |
 
@@ -32,7 +33,11 @@ bash install.sh              # installs; asks before using sudo
 
 Always start it with `bash`. If the repository sits on a partition shared with Windows, the executable bit is lost and `./install.sh` fails.
 
-When it finishes, log out, choose **Hyprland** on the login screen, and sign in with your password. Then check that everything is in place:
+When it finishes, log out, choose **Hyprland** on the login screen, and sign in with your password. An empty desktop with the bar on top greets you:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/desktop-black.webp"><img alt="The empty desktop with the bar at the top" src="images/desktop-white.webp" width="800"></picture></p>
+
+Press `Super` + `Q` for a terminal and `Super` + `Shift` + `T` to switch the mode; the other shortcuts are in [Keys](keybinds.md). Then check that everything is in place:
 
 ```bash
 whiteout-doctor
@@ -50,7 +55,7 @@ It runs these steps in order. Each one is safe to run again.
 | `preflight` | Checks your Fedora version, Python, the COPR and which packages are missing |
 | `packages` | Enables the COPR and installs the packages (asks first) |
 | `commands` | Installs the `whiteout-*` commands into `~/.local/bin` |
-| `wallpapers` | Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and adds the default wallpapers |
+| `wallpapers` | Creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, and adds the default wallpapers if you have no images there |
 | `fonts` | Installs the bar's number font for you (the terminal's font, JetBrains Mono, comes from the package list) |
 | `config` | Copies the Hyprland and Quickshell configuration, and creates the files for [your own settings](your-settings.md) if they are missing |
 | `session` | Installs the systemd target that the desktop portals need |
@@ -67,7 +72,7 @@ It runs these steps in order. Each one is safe to run again.
 | `-n`, `--dry-run` | Show what would happen; change nothing |
 | `-y`, `--yes` | Do not ask questions (answers yes) |
 | `--mode white` or `--mode black` | Start in this mode (default: keep the current one) |
-| `--minimal` | Skip the optional packages (the file manager and the volume mixer) |
+| `--minimal` | Skip the optional packages (the file manager, the volume mixer and fastfetch) |
 | `--no-packages` | Do not install packages; no sudo needed |
 | `--config-only` | Only copy files: no packages, desktop settings or browser changes |
 | `--skip LIST` | Skip steps, for example `--skip browsers,settings` |
@@ -123,7 +128,7 @@ The installer reads the lists in `packages/`:
 | --- | --- |
 | `copr.list` | Hyprland, hyprlock, hypridle, hyprpaper, the polkit agent, the portal, satty and Quickshell, from the COPR |
 | `fedora.list` | kitty, JetBrains Mono, python3-pillow (ice, lock screen frost and screenshot freeze), the adw-gtk3 theme, Papirus icons, the Breeze cursor, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
-| `optional.list` | The file manager (Dolphin), the Breeze style for it, and the volume mixer (pavucontrol). Skipped with `--minimal` |
+| `optional.list` | The file manager (Dolphin), the Breeze style for it, the volume mixer (pavucontrol), and fastfetch for the [penguin](terminal.md#the-penguin). Skipped with `--minimal` |
 
 > [!NOTE]
 > `power-profiles-daemon` is not installed, because Fedora's own `tuned-ppd` replaces it. The bar's battery menu hides the power-mode buttons when no power-profile service is running.

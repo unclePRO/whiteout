@@ -13,7 +13,7 @@
 
 </div>
 
-<br>
+<p align="center"><img alt="The same desktop in both modes: white on the left, black on the right" src="docs/images/modes.webp" width="100%"></p>
 
 Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two looks, and one keypress switches everything between them: colors, borders, the bar, the terminal, notifications, app colors, the lock screen and the wallpaper.
 
@@ -21,12 +21,6 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 | --- | --- | --- |
 | Mood | Frozen Antarctica | Dense forest at night |
 | Accent | Glacier blue `#23699F` | Neon green `#39FF14` |
-
-<!-- Screenshots go here once taken:
-| White | Black |
-| --- | --- |
-| ![White](docs/images/white.png) | ![Black](docs/images/black.png) |
--->
 
 ## What you get
 
@@ -39,9 +33,23 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 - Colors, icons and cursor for GTK, Qt and KDE apps, only inside Hyprland
 - Screenshots that freeze the screen first, with drawing, and a clipboard history
 - A full-screen glass power menu that asks before it closes anything
-- Draws nothing while the screen is still, with optional battery savings: lower refresh rate, lighter glass, CPU limits
+- Draws nothing while the screen is still, sleeps on battery when nobody is there, and has optional savings: lower refresh rate, lighter glass, CPU limits
 - Your own Hyprland settings in files that updates never touch
 - An installer that backs up your files and can undo itself
+
+## A closer look
+
+These pictures follow your GitHub theme: open this page in light and in dark mode to see both looks.
+
+| Every terminal has its own cracks | The lock screen freezes over |
+| :---: | :---: |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/terminal-black.webp"><img alt="A terminal with cracked ice in its corners" src="docs/images/terminal-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/lock-screen-black.webp"><img alt="Frost grows over the lock screen until it is dark" src="docs/images/lock-screen-white.webp" width="400"></picture> |
+| **Apps follow the mode** | **Power menu** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/files-black.webp"><img alt="The file manager in the colors of the mode" src="docs/images/files-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/power-black.webp"><img alt="The power menu with five glass tiles" src="docs/images/power-white.webp" width="400"></picture> |
+| **Tiled windows** | **Launcher** |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/tiling-black.webp"><img alt="An editor, a sound visualizer and system info side by side" src="docs/images/tiling-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/launcher-black.webp"><img alt="The app launcher" src="docs/images/launcher-white.webp" width="400"></picture> |
+
+Every part has a picture in the [documentation](docs/README.md).
 
 ## Install
 
@@ -69,10 +77,16 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |
 | [Screenshots](docs/screenshots.md) | Four ways to capture, with a freeze |
 | [Lock screen](docs/lock-screen.md) | The frost, the way back in, idle timers |
-| [Battery](docs/battery.md) | Longer battery life, refresh rates, CPU limits |
+| [Battery](docs/battery.md) | Longer battery life, sleep, keep awake, refresh rates, CPU limits |
 | [Desktop](docs/desktop.md) | Power menu, notifications, launcher, clipboard, glass, app colors, monitors |
 | [Help](docs/troubleshooting.md) | Problems and fixes |
 | [Contribute](docs/contributing.md) | Layout, testing, roadmap |
+
+## Questions and support
+
+- **Questions, ideas, a picture of your own setup:** [Discussions](https://github.com/unclePRO/whiteout/discussions)
+- **Something is broken:** look in [Help](docs/troubleshooting.md), then open an [issue](https://github.com/unclePRO/whiteout/issues)
+- **You like it?** A star helps others find it, and a [coffee](https://ko-fi.com/unclepro) keeps the penguin awake
 
 ## Credits
 

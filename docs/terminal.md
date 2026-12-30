@@ -3,13 +3,15 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Terminal
 
 *Glass, cracked ice, readable colors, and a prompt that tells you what matters.*
 
 Whiteout's terminal is **kitty**. `Super` + `Q` opens it with `whiteout-terminal`, which gives every window its own look.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/terminal-black.webp"><img alt="A glass terminal with cracked ice in the corners" src="images/terminal-white.webp" width="800"></picture></p>
 
 ## Glass and ice
 
@@ -54,12 +56,9 @@ The 16 terminal colors in both palettes (`terminal.color0` to `color15`) are cho
 
 ## The prompt
 
-In kitty, the prompt has two lines:
+In kitty, the prompt has two lines. Here after a failed command, a slow one, and in a Python environment:
 
-```
-╭─  ~/projects/whiteout   main +2 !1 ?3 ⇡1  ✘ 130  ⏱ 12s
-╰─❯
-```
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/prompt-black.webp"><img alt="The prompt with the folder, git state, an exit code, a time and a Python environment" src="images/prompt-white.webp" width="740"></picture></p>
 
 | Part | Meaning |
 | --- | --- |
@@ -83,6 +82,16 @@ The colors are the terminal palette's own, so the prompt changes with the mode, 
 
 To go back to your old prompt in one window: `unset PROMPT_COMMAND; PS1='\u@\h:\w\$ '`.
 
+## The penguin
+
+The rockhopper in the pictures is **fastfetch**, which shows facts about the computer. Whiteout writes its settings in the colors of the mode:
+
+```bash
+fastfetch -c ~/.local/state/whiteout/fastfetch.jsonc
+```
+
+To greet you in every new terminal, add that line to `~/.bashrc`. The lines and their order are in `themes/templates/fastfetch.jsonc.tpl`.
+
 ## Font and settings
 
 `config/kitty/whiteout.conf` is installed to `~/.config/kitty/whiteout.conf` and read by kitty. It sets:
@@ -90,8 +99,11 @@ To go back to your old prompt in one window: `unset PROMPT_COMMAND; PS1='\u@\h:\
 - **Font:** JetBrains Mono 12.5, with a little extra line spacing. The prompt's icons come from kitty's built-in symbols, so no other font is needed.
 - **Cursor trail:** a short comet when the cursor jumps (`cursor_trail 0` turns it off).
 - **Shell integration:** kitty knows where each prompt starts. `Ctrl` + `Shift` + `Z` and `X` jump to the previous and next prompt, `Ctrl` + `Shift` + `G` shows the last command's output in a pager, and a notification appears when a command that ran for 30 seconds or more finishes in a window you are not looking at.
+- **Copying:** selecting text copies it right away. Very large pastes ask first.
 - **Text size:** `Ctrl` + `+`, `Ctrl` + `-` and `Ctrl` + `0`.
-- **Tabs** appear only when you have two or more.
+- **Tabs** (`Ctrl` + `Shift` + `T`) appear only when you have two or more.
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/tabs-black.webp"><img alt="A terminal with three tabs" src="images/tabs-white.webp" width="760"></picture></p>
 
 To change a setting, put the same line in your own `kitty.conf` **below** the two `include` lines the installer added. Do not edit `whiteout.conf`: the installer replaces it on every update.
 

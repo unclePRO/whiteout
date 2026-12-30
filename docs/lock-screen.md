@@ -13,6 +13,9 @@
 
 The layout follows KDE Plasma: the clock and date, then your picture, your name and a password box, on your softly blurred wallpaper of the current mode. The song that is playing is at the bottom left, the battery at the bottom right. Your open windows are never shown.
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/lock-screen-black.webp"><img alt="Frost grows from the edges, the screen gets dark, and everything melts away again" src="images/lock-screen-white.webp" width="800"></picture></p>
+<p align="center"><sub>Seven minutes in six seconds.</sub></p>
+
 > [!WARNING]
 > **The way back in, if you are ever stuck:** press `Ctrl` + `Alt` + `F3`, log in, and run `pkill -USR1 -x hyprlock`. Then go back to the desktop, which is on one of `Ctrl` + `Alt` + `F1` to `F4`. Your open work is still there.
 
@@ -54,6 +57,8 @@ It shows at the next lock. JPG and PNG work, in any size; the middle is cut out 
 | Red edge, "Wrong password" | Try again |
 | "Caps Lock is on" below it | Caps Lock is on |
 
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/password-box-black.webp"><img alt="The password box when it is ready, while typing, and after a wrong password" src="images/password-box-white.webp" width="760"></picture></p>
+
 There are no buttons, because the mouse pointer is hidden on the lock screen. To sleep, use the [power menu](desktop.md#power-menu) before you lock; it locks the screen by itself.
 
 ## Idle
@@ -65,6 +70,7 @@ There are no buttons, because the mouse pointer is hidden on the lock screen. To
 | 2.5 minutes | The screen dims to half of its current brightness. It comes back when you touch something |
 | 5 minutes | The screen locks |
 | 7 minutes | The screen turns off. It wakes when you touch something |
+| 10 minutes | The computer sleeps, on battery only. See [Sleep](battery.md#sleep) |
 
 Remove the `#` in front of a line to use it. The numbers are seconds. Then restart hypridle:
 
@@ -72,8 +78,7 @@ Remove the `#` in front of a line to use it. The numbers are seconds. Then resta
 pkill hypridle; sleep 1; setsid -f hypridle
 ```
 
-> [!NOTE]
-> Automatic suspend is **off on purpose**. On some laptops, suspend can drop wifi and Bluetooth until reboot ([what to do](troubleshooting.md#wifi-or-bluetooth-disappear-after-suspend)). `idle.conf` has a block at the end that turns it on. To sleep now, press `Super` + `Escape`, then `S`.
+The **Keep awake** switch in the bar's [battery menu](battery.md#keep-awake) stops all of these until you turn it off. To sleep now, press `Super` + `Escape`, then `S`.
 
 ## Commands
 

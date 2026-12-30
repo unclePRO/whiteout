@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Keys
 
@@ -44,6 +44,14 @@
 | `Super` + arrow keys | Move focus left, right, up, down |
 | `Super` + left mouse drag | Move a window |
 | `Super` + right mouse drag | Resize a window |
+
+Windows share the screen by themselves. Every new one takes half of the space of the window you are in:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/tiling-black.webp"><img alt="Three tiled windows" src="images/tiling-white.webp" width="800"></picture></p>
+
+A group (`Super` + `G`) keeps several windows in one place, with a tab for each. New windows join it while it is active:
+
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/groups-black.webp"><img alt="Two of three tabs above a terminal" src="images/groups-white.webp" width="740"></picture></p>
 
 ## Workspaces
 

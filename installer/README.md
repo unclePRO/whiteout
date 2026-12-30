@@ -42,6 +42,7 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | `installer/audit.py` | checks that `packages/*.list` covers every command the repo runs |
 | `packages/*.list` | what gets installed; `whiteout-doctor` reads the same lists |
 | `assets/fonts` | fonts we ship, with their licenses |
+| `extras/` | scripts to run by hand; the installer does not touch them |
 | `shell/` | the kitty prompt, loaded by the line the `terminal` step adds to `~/.bashrc` |
 
 ## When we add something
@@ -67,9 +68,10 @@ Rules for steps:
 
 ## The install record
 
-Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `~/.local/state/whiteout/backups/<time>/`, and a file you edited after an install is saved under `edited/` before an update replaces it. `--uninstall` reads the record from the end: it removes what was created (unless you changed it), restores your originals, removes lines it added, and puts desktop settings back. It never removes packages; it prints the `dnf remove` command instead.
+Every change goes in `~/.local/state/whiteout/manifest`. Your originals are in `~/.local/state/whiteout/backups/<time>/`, and a file you edited after an install is saved under `edited/` before an update replaces it. `--uninstall` reads the record from the end: it removes what was created (unless you changed it), restores your originals, removes lines it added, and puts desktop settings back. It also clears what the commands noted in `~/.local/state/whiteout`, such as `whiteout-battery on`. It never removes packages; it prints the `dnf remove` command instead.
 
 ## Not covered yet
 
+- A test on a clean Fedora virtual machine
 - A choice of default file manager (Super+E opens Dolphin for now)
 - Real screenshots

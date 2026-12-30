@@ -23,9 +23,10 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 | Change colors, or add a new app to the theme | [Theming](theming.md) |
 | Change or add wallpapers | [Wallpapers](wallpapers.md) |
 | Take screenshots | [Screenshots](screenshots.md) |
-| Lock the screen, or change when it dims, locks and turns off | [Lock screen](lock-screen.md) |
+| Lock the screen, or change when it dims, locks, turns off and sleeps | [Lock screen](lock-screen.md) |
 | Put my own picture on the lock screen | [Lock screen](lock-screen.md#your-picture) |
 | Get more hours out of the battery, or limit the CPU | [Battery](battery.md) |
+| Keep the computer awake, or see how well it slept | [Battery](battery.md#keep-awake) |
 | Tune the glass, app colors, or use the power menu | [Desktop](desktop.md) |
 | Fix something that is not working | [Help](troubleshooting.md) |
 | Change the code or send a pull request | [Contribute](contributing.md) |
@@ -46,7 +47,7 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 **Everyday use**
 - [Screenshots](screenshots.md): four ways to capture, the freeze, where files go
 - [Lock screen](lock-screen.md): the growing frost, your picture, the way back in, idle timers
-- [Battery](battery.md): savings on battery, refresh rates, CPU limits, measuring the power use
+- [Battery](battery.md): savings on battery, refresh rates, sleep, keep awake, CPU limits, measuring the power use
 - [Desktop](desktop.md): power menu, notifications, launcher, clipboard history, glass, app colors, monitors, cursor, look and feel
 
 **Help**
@@ -64,6 +65,7 @@ Whiteout's commands start with `whiteout-`. Most of them already have a key or a
 | `whiteout-screenshot` | Take screenshots | [Screenshots](screenshots.md#commands) |
 | `whiteout-lock` | Lock the screen, draw or preview the frost | [Lock screen](lock-screen.md#commands) |
 | `whiteout-battery` | Savings on battery, refresh rate, CPU limits | [Battery](battery.md) |
+| `whiteout-sleep` | The last sleeps and how good they were, or stay awake | [Battery](battery.md#sleep) |
 | `whiteout-power` | Open the power menu | [Desktop](desktop.md#power-menu) |
 | `whiteout-launcher` | Open the app launcher | [Desktop](desktop.md#launcher) |
 | `whiteout-clipboard` | Open the clipboard history | [Desktop](desktop.md#clipboard-history) |

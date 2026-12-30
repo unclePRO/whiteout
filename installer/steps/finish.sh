@@ -28,6 +28,9 @@ finish_run() {
     say "    - Log out, then pick \"Hyprland\" on the login screen."
   fi
   say "    - Super + Shift + T switches white/black. Super + W picks a wallpaper."
+  if compgen -G "/sys/class/power_supply/BAT*" >/dev/null; then
+    say "    - Longer battery life (optional): whiteout-battery on"
+  fi
   say "    - Check your setup any time with:  whiteout-doctor"
   say "    - Undo everything with:            bash install.sh --uninstall"
 }

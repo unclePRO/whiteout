@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Your settings
 
@@ -15,7 +15,7 @@ An update replaces everything in `~/.config/hypr/`, except one folder: **`~/.con
 | --- | --- | --- |
 | `programs.lua` | Your browser, file manager and terminal | `hyprctl reload` |
 | `settings.lua` | Keyboard, touchpad, gaps, monitors, shortcuts, autostart | `hyprctl reload` |
-| `idle.conf` | When the screen dims, locks and turns off | `pkill hypridle; sleep 1; setsid -f hypridle` |
+| `idle.conf` | When the screen dims, locks and turns off, and when the computer sleeps | `pkill hypridle; sleep 1; setsid -f hypridle` |
 
 To use an example, remove the `--` in front of it (`#` in `idle.conf`).
 
@@ -58,14 +58,17 @@ hl.monitor({ output = "eDP-1", mode = "1920x1200@144", position = "0x0", scale =
 hl.window_rule({ match = { class = "^org.gnome.Nautilus$" }, opacity = "0.88 override 0.88 override" })
 ```
 
+A screen you set here keeps that refresh rate, also with [`whiteout-battery on`](battery.md#another-refresh-rate).
+
 ## Idle times
 
-In `idle.conf`, in seconds without touching anything. Keep them in this order. The [lock screen's frost](lock-screen.md#the-frost) follows the last one.
+In `idle.conf`, in seconds without touching anything. Keep them in this order. The [lock screen's frost](lock-screen.md#the-frost) is finished when the screen turns off.
 
 ```
 $dim_after = 150
 $lock_after = 300
 $screen_off_after = 420
+$sleep_after = 600         # on battery only; 0 = never
 ```
 
 ## Good to know

@@ -158,6 +158,9 @@ def check_packages(r: Report) -> None:
         else:
             r.warn(f"{label} packages missing: {', '.join(missing)}", REINSTALL)
     check_packages.installed = installed
+    build = run_text(["rpm", "-q", "--qf", "%{VERSION}", "quickshell"])
+    if build[:1].isdigit():
+        r.ok(f"Quickshell build: {build}")
 
 
 check_packages.installed = {}
@@ -338,6 +341,10 @@ def check_live(r: Report) -> None:
                 r.ok(f"{unit} is active")
             else:
                 r.fail(f"{unit} is {state or 'not active'}", "log out and in; see docs/troubleshooting.md")
+    tune = run_text([sys.executable, "-I", str(WHITEOUT_HOME / "bin" / "whiteout-battery"), "status"])
+    if re.search(r"(?m)^Battery savings: +on", tune):
+        active = re.search(r"(?m)^Active now: +(.+)$", tune)
+        r.ok(f"whiteout-battery is on (now: {active.group(1) if active else 'unknown'})")
     if shutil.which("pgrep"):
         for proc in ("quickshell", "hypridle", "hyprpaper"):
             if subprocess.run(["pgrep", "-x", proc], stdout=subprocess.DEVNULL).returncode == 0:

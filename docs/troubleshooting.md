@@ -295,13 +295,13 @@ Run `whiteout-battery status`.
 
 ## Wifi or Bluetooth disappear after suspend
 
-Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is not caused by Whiteout, and Whiteout never suspends on its own, so it only happens if you put the computer to sleep yourself.
+Some laptops with a Realtek RTL8852BE card lose wifi and Bluetooth after waking from sleep, until a reboot. This is not caused by Whiteout, but Whiteout does put the computer to sleep on battery after 10 minutes. Until your wifi survives it, set `$sleep_after = 0` in `~/.config/hypr/user/idle.conf` ([how](lock-screen.md#idle)).
 
 The author of Whiteout had the same problem and wrote a small separate tool for it: [wifi-suspend-fix](https://github.com/unclePRO/wifi-suspend-fix). It has a check that tells you whether it can help on your laptop, and an uninstaller. Whiteout does not install it for you.
 
 ## Reporting a problem
 
-Open an issue on GitHub with the output of:
+Not sure it is a bug? Ask in [Discussions](https://github.com/unclePRO/whiteout/discussions). For a bug, open an [issue](https://github.com/unclePRO/whiteout/issues) with the output of:
 
 ```bash
 whiteout-doctor

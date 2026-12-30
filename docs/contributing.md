@@ -3,7 +3,7 @@
 <img alt="" src="images/strip-dark.svg#gh-dark-mode-only" width="100%">
 
 <p align="center"><sub><b>WHITEOUT</b> &nbsp;/&nbsp; docs</sub></p>
-<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
+<p align="center"><sub><a href="README.md">Docs</a> · <a href="installation.md">Install</a> · <a href="keybinds.md">Keys</a> · <a href="bar.md">Bar</a> · <a href="terminal.md">Terminal</a> · <a href="your-settings.md">Your settings</a> · <a href="theming.md">Theming</a> · <a href="wallpapers.md">Wallpapers</a> · <a href="screenshots.md">Screenshots</a> · <a href="lock-screen.md">Lock screen</a> · <a href="battery.md">Battery</a> · <a href="desktop.md">Desktop</a> · <a href="troubleshooting.md">Help</a> · <a href="contributing.md">Contribute</a></sub></p>
 
 # Contribute
 
@@ -17,7 +17,7 @@ whiteout/
 ├── lib/                installer helpers (messages, dnf, files that back up and record changes)
 ├── installer/          vars.sh, steps/ (one file per step), uninstall.sh, audit.py
 ├── packages/           copr.list, fedora.list, optional.list
-├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp, -terminal, -ice, -osd, -launcher, -apps, -lock, -power
+├── bin/                whiteout-theme, -wallpaper, -screenshot, -clipboard, -doctor, -cpu-temp, -terminal, -ice, -osd, -launcher, -apps, -lock, -power, -battery, -sleep
 ├── themes/
 │   ├── white.json      palette for white mode
 │   ├── black.json      palette for black mode
@@ -32,8 +32,10 @@ whiteout/
 ├── shell/              prompt.bash, the kitty prompt
 ├── assets/fonts/       fonts we ship, with their licenses
 ├── assets/glass/       the stored ice pictures (the fallback)
-├── wallpapers/         default wallpapers
-└── docs/               these pages
+├── wallpapers/         default wallpapers and their credits
+├── extras/battery/     check.sh, measures the power use (run by hand, not installed)
+├── docs/               these pages
+└── .github/            the sponsor button, and the forms for Discussions
 ```
 
 The commands in `bin/` are plain Python 3 or shell scripts and use only what Fedora ships. The installer is documented in `installer/README.md`.
@@ -69,7 +71,7 @@ end
 whiteout-theme check                  # palettes and templates
 whiteout-wallpaper check              # wallpaper folder and tools
 python3 -I installer/audit.py         # every command the repo runs is in packages/*.list
-shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh
+shellcheck -x install.sh lib/*.sh installer/*.sh installer/steps/*.sh extras/battery/check.sh
 shellcheck -s bash -e SC2154 shell/prompt.bash
 bash install.sh --dry-run             # see what the installer would do
 whiteout-doctor                       # check an existing install
@@ -84,7 +86,9 @@ Then try it by hand: switch both modes twice, pick a wallpaper, lock and unlock,
 
 - Singletons (`pragma Singleton`) expose properties only. Do not call functions on a singleton from another file; they failed at runtime.
 - Draw icons by name through `Icon.qml`.
-- Read enum values through a property on the component, or use the number. Some enum names do not resolve in Quickshell 0.3 (`ConnectionState` does not).
+- Never name a function for `quickshell ipc call` after one of its own commands (`show`, `call`, `wait`, `listen`, `prop`). Our volume popup did, and `ipc call osd show ...` was refused without a word.
+- **People have different Quickshell builds.** Check with `rpm -q quickshell`, and read the source of that build, not only the newest docs. Builds from before April 2026 have no wired network devices, no `connectWithPsk`, and other names for some enums (so use the number, for example `2` for connected). If something is missing in an older build, ask the system instead, as `NetworkButton.qml` does with `nmcli`.
+- **Nothing may move on a quiet desktop.** Every change of color or size redraws the bar and the glass behind it. A fade that followed each CPU reading once cost 2.4 W, a third of an idle laptop's power. Round values before you animate them, and compare `bash extras/battery/check.sh` before and after.
 - Test with the real `quickshell -c whiteout` log. A fake test setup passes things the real one rejects.
 
 ## Commit style
@@ -100,7 +104,7 @@ Short, lowercase, one change per commit, starting with a verb prefix:
 
 ## Writing docs
 
-Every page has the same shape: a one-line summary in italics, short sections, tables for reference, callouts for notes, tips and warnings, and commands in code blocks. Keep pages about what works today; mark anything unfinished as *planned*. Put images in `docs/images/`.
+Every page has the same shape: a one-line summary in italics, short sections, tables for reference, callouts for notes, tips and warnings, and commands in code blocks. Keep pages about what works today; mark anything unfinished as *planned*. Put images in `docs/images/` ([how](screenshots.md#pictures-for-these-pages)).
 
 ## Keep it original
 
@@ -131,11 +135,14 @@ Names and artwork in Whiteout are original. The default wallpapers are free phot
 - [x] Lock screen with frost that grows until the screen turns off
 - [x] Full-screen glass power menu, and the rockhopper logo
 - [x] Song widget in the bar
+- [x] No redrawing while idle, optional battery savings and CPU limits, a power check
 - [x] MIT license, and free photos as default wallpapers
 - [x] Files for your own Hyprland settings that updates never touch
+- [x] Sleep on battery with a record of each sleep, and a Keep awake switch
+- [x] Real screenshots on every page
 
 **Next**
-- [ ] Real screenshots
+- [ ] Clean install test in a Fedora virtual machine
 - [ ] CI: shellcheck, qmllint, a container dry run
 
 ---
