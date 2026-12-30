@@ -26,6 +26,8 @@ RUN = Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}")
 RECORD, NOTE = STATE / "sleep.log", RUN / "whiteout-sleep-note"
 AWAKE = "whiteout-awake"            # locked while "Keep awake" is on; whiteout-lock looks at it too
 KEEP = 60                           # sleeps in the record
+# Many kernels cut the last deep sleep on Intel down to 32 bits, so it starts again at 0 every 71.6 minutes.
+WRAP = 2 ** 32 / 1e6
 LOOK = float(os.environ.get("WHITEOUT_SLEEP_LOOK", 20))      # seconds between two looks while "auto" has to wait
 AGAIN = float(os.environ.get("WHITEOUT_SLEEP_AGAIN", 120))   # woke up, but nobody is there: sleep again after this
 
@@ -146,8 +148,22 @@ def slept_so_far() -> float:
     return time.clock_gettime(time.CLOCK_BOOTTIME) - time.clock_gettime(time.CLOCK_MONOTONIC)
 
 
+def deep_counter() -> float:
+    """Seconds of deep sleep since the start, from a counter that does not have the 71.6 minute problem, or 0"""
+    value = read(SYS / "devices/system/cpu/cpuidle/low_power_idle_system_residency_us")
+    return int(value) / 1e6 if value.isdigit() else 0.0
+
+
+def deep_sleep(slept: float, counted: float):
+    """Seconds of deep sleep in the sleep that just ended, or None if unknown"""
+    if 0 < counted <= slept * 1.05:
+        return counted
+    last = read(SYS / "power/suspend_stats/last_hw_sleep")
+    return int(last) / 1e6 if last.isdigit() else None
+
+
 def before() -> None:
-    NOTE.write_text(json.dumps({"at": time.time(), "slept": slept_so_far(), "wh": energy()[0], "battery": on_battery()}))
+    NOTE.write_text(json.dumps({"at": time.time(), "slept": slept_so_far(), "deep": deep_counter(), "wh": energy()[0], "battery": on_battery()}))
 
 
 def after() -> int:
@@ -159,10 +175,11 @@ def after() -> int:
     slept = slept_so_far() - note["slept"]
     if slept < 5:
         return 0
-    deep = read(SYS / "power/suspend_stats/last_hw_sleep")
+    counted = deep_counter() - note.get("deep", 0) if note.get("deep") else 0.0
+    deep = deep_sleep(slept, counted)
     time.sleep(float(os.environ.get("WHITEOUT_SLEEP_SETTLE", 4)))       # the battery needs a moment to tell its new level
     now, full = energy()
-    entry = {"at": note["at"], "slept": slept, "deep": int(deep) / 1e6 if deep.isdigit() else None,
+    entry = {"at": note["at"], "slept": slept, "deep": deep, "sure": deep is not None and deep == counted,
              "wh": note["wh"] - now, "full": full, "battery": bool(note["battery"] and on_battery())}
     STATE.mkdir(parents=True, exist_ok=True)
     lines = read(RECORD).splitlines()[-(KEEP - 1):] + [json.dumps(entry)]
@@ -200,7 +217,8 @@ def show() -> int:
     print(f"\n{'started':<14}{'asleep':<14}{'deep sleep':<13}battery used")
     for e in entries[-15:]:
         start = time.strftime("%d %b %H:%M", time.localtime(e["at"]))
-        deep = "unknown" if e["deep"] is None else f"{min(100, 100 * e['deep'] / e['slept']):.0f}%"
+        doubtful = e["deep"] is not None and not e.get("sure") and e["deep"] < WRAP < e["slept"]
+        deep = "unknown" if e["deep"] is None or doubtful else f"{min(100, 100 * e['deep'] / e['slept']):.0f}%"
         if not e["battery"]:
             used = "on the charger"
         elif not e["full"]:
