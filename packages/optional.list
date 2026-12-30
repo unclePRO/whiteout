@@ -7,3 +7,5 @@ pavucontrol                   pavucontrol
 dolphin                       dolphin
 # The Breeze look for Dolphin and other Qt apps. Without it they use Qt's plain style, still in the Whiteout colors.
 plasma-breeze-qt6
+# System info with the Whiteout penguin: fastfetch -c ~/.local/state/whiteout/fastfetch.jsonc
+fastfetch                     fastfetch
