@@ -86,7 +86,7 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 
 - **Questions, ideas, a picture of your own setup:** [Discussions](https://github.com/unclePRO/whiteout/discussions)
 - **Something is broken:** look in [Help](docs/troubleshooting.md), then open an [issue](https://github.com/unclePRO/whiteout/issues)
-- **You like it?** A star helps others find it, and a [coffee](https://ko-fi.com/unclepro) keeps the penguin awake
+- **You like it?** A star helps others find it, and a [Monster](https://ko-fi.com/unclepro) keeps the penguin awake
 
 ## Credits
 
