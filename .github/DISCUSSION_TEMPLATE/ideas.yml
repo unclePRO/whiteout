@@ -1,0 +1,13 @@
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would make Whiteout better?
+      description: One idea per post, so others can vote for it.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: How would it look or work?
+      description: A picture or a link to something similar helps.

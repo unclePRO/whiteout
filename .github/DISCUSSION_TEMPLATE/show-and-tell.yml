@@ -1,0 +1,17 @@
+body:
+  - type: textarea
+    id: picture
+    attributes:
+      label: Your desktop
+      description: Press Shift + Print, then paste the picture here with Ctrl + V.
+    validations:
+      required: true
+  - type: textarea
+    id: changes
+    attributes:
+      label: What did you change?
+      description: Wallpaper, colors, your settings.lua, anything.
+  - type: input
+    id: system
+    attributes:
+      label: Fedora version and computer

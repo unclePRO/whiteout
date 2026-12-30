@@ -1,0 +1,23 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The usual problems and their fixes are in [Help](https://github.com/unclePRO/whiteout/blob/main/docs/troubleshooting.md). Not there? Ask away.
+  - type: textarea
+    id: question
+    attributes:
+      label: What do you want to do, or what goes wrong?
+      placeholder: I press Super + W and nothing happens.
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of whiteout-doctor
+      description: Run it in a terminal and paste everything. Read it first, it can hold names of your files.
+      render: text
+  - type: input
+    id: system
+    attributes:
+      label: Fedora version and computer
+      placeholder: Fedora 45, ASUS Vivobook S 16
