@@ -1,6 +1,6 @@
 // Holds the screen still while you pick a region for a screenshot (see bin/whiteout-screenshot).
 // whiteout-screenshot takes the picture first, then asks this file to show it over everything:
-//   quickshell -c whiteout ipc call freeze show /path/to/shot.png 1.0      (file, pixels per screen pixel)
+//   quickshell -c whiteout ipc call freeze hold /path/to/shot.png 1.0      (file, pixels per screen pixel)
 //   quickshell -c whiteout ipc call freeze hide
 // The picture is the whole desktop as grim captured it, so with several screens every screen shows its own part.
 import Quickshell
@@ -28,7 +28,8 @@ Scope {
     IpcHandler {
         target: "freeze"
 
-        function show(path: string, scale: real): void {
+        // must not be called "show": some Quickshell versions read that word as their own command
+        function hold(path: string, scale: real): void {
             root.source = "file://" + path;
             root.pixelScale = scale > 0 ? scale : 1;
             root.shown = true;

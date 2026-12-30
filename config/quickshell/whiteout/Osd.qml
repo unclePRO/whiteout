@@ -1,7 +1,7 @@
 // The little popup that shows the volume, the microphone or the brightness for a moment.
 // It sits at the bottom of the screen, over everything (also full screen windows), and lets every click through.
 // whiteout-osd changes the value and then tells this file what to show:
-//   quickshell -c whiteout ipc call osd show volume 0.45 false      (kind, level 0..1, muted)
+//   quickshell -c whiteout ipc call osd popup volume 0.45 false      (kind, level 0..1, muted)
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -34,7 +34,8 @@ Scope {
     IpcHandler {
         target: "osd"
 
-        function show(kind: string, level: real, muted: bool): void {
+        // must not be called "show": some Quickshell versions read that word as their own command
+        function popup(kind: string, level: real, muted: bool): void {
             root.kind = kind;
             root.level = Math.max(0, Math.min(1, level));
             root.muted = muted;

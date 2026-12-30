@@ -112,6 +112,8 @@ __wo_prompt() {
 # PS1 only names two variables: whatever is in a folder or branch name is never run or interpreted as prompt codes.
 PS1='${__wo_l1}\n${__wo_l2}'
 PS2=$'\001\e[38;5;8m\002 ┆ \001\e[0m\002'
+# shellcheck disable=SC2034
+VIRTUAL_ENV_DISABLE_PROMPT=1            # the name of a Python environment is already in the line above, so not a second time
 # Our update goes first, so kitty's own prompt hooks (marks, title) can wrap the finished prompt.
 if [[ $(declare -p PROMPT_COMMAND 2>/dev/null) == "declare -a"* ]]; then
     PROMPT_COMMAND=(__wo_prompt "${PROMPT_COMMAND[@]}")

@@ -27,7 +27,7 @@ SHOTS = Path(os.environ.get("WHITEOUT_SCREENSHOTS") or Path.home() / "Pictures" 
 
 def notify(msg: str) -> None:
     if shutil.which("notify-send"):
-        subprocess.run(["notify-send", "Screenshot", msg], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        subprocess.run(["notify-send", "-a", "Whiteout", "Screenshot", msg.replace(str(Path.home()), "~")], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def need(*tools: str) -> bool:
@@ -150,7 +150,7 @@ def pick_and_capture():
         if frozen:
             from PIL import Image
             with Image.open(frozen) as img:
-                held = quickshell_ipc("freeze", "show", str(frozen), f"{img.width / box[2]:.4f}")
+                held = quickshell_ipc("freeze", "hold", str(frozen), f"{img.width / box[2]:.4f}")
             if held:
                 time.sleep(0.2)  # let the bar draw the picture before the selection tool starts
         try:
