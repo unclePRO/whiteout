@@ -7,6 +7,9 @@ hl.on("hyprland.start", function()
     -- Unlock KWallet with your login password (needs wallet password == login password)
     hl.exec_cmd("for p in /usr/libexec/pam_kwallet_init /usr/lib/pam_kwallet_init /usr/lib64/libexec/pam_kwallet_init; do [ -x \"$p\" ] && exec \"$p\"; done")
 
+    -- The glass behind the windows, before the first one opens (see bin/whiteout-ice)
+    hl.exec_cmd("$HOME/.local/bin/whiteout-ice sync")
+
     -- App colors, icons and cursor for this session (Plasma gets yours back at login: ~/.config/autostart/whiteout-apps-off.desktop)
     hl.exec_cmd("$HOME/.local/bin/whiteout-apps on")
 

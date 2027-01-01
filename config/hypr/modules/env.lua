@@ -2,7 +2,7 @@
 hl.env("XCURSOR_SIZE", "20")
 hl.env("HYPRCURSOR_SIZE", "20")
 
--- Where whiteout-ice keeps the ice picture of terminals that were not opened with whiteout-terminal (kitty reads it).
+-- Where whiteout-ice notes how solid the terminals have to be (kitty reads it, see kitty-colors.conf).
 local state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
 hl.env("WHITEOUT_ICE_CONF", state .. "/whiteout/ice.conf")
 

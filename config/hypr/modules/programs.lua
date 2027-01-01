@@ -2,7 +2,7 @@
 -- To use another browser, terminal or file manager, edit ~/.config/hypr/user/programs.lua (updates never touch it).
 local programs = {
     mainMod     = "SUPER", -- the "Windows" key
-    terminal    = "$HOME/.local/bin/whiteout-terminal", -- kitty with its own random ice cracks (see bin/whiteout-ice)
+    terminal    = "$HOME/.local/bin/whiteout-terminal", -- kitty
     fileManager = "dolphin",
     browser     = "brave-browser --new-window", -- Super+B
     menu        = "$HOME/.local/bin/whiteout-launcher", -- fuzzel in the Whiteout colors (press it again to close it)

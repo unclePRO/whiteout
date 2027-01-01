@@ -13,20 +13,34 @@ else
     inactive_border = "rgba(595959aa)"
 end
 
--- Glass. "acrylic" is Hyprland's liquid glass: the edges of a window bend what is behind them, like a thick pane.
--- It has to be worked out live, so it costs the graphics chip more than "kawase" (plain frosted blur).
--- The plain blur is used in the battery saver power mode (whiteout-ice leaves the file glass-lite), and on battery
--- if you turned on whiteout-battery (it leaves the file battery-glass).
-local GLASS = "acrylic"
-local state = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")
-for _, name in ipairs({ "glass-lite", "battery-glass" }) do
-    local lite = io.open(state .. "/whiteout/" .. name, "r")
-    if lite then
-        lite:close()
-        GLASS = "kawase"
+-- Glass. There are three kinds, and whiteout-ice picks the one that fits (see bin/whiteout-ice):
+--   its own       Whiteout's glass (assets/glass/whiteout.glsl): a polished edge that bends the light the way real glass does,
+--                 and cracks in the terminals. whiteout-ice loads it into Hyprland and leaves the file glass-own.
+--   Hyprland's    "acrylic", the glass that comes with Hyprland. It steps in when ours does not fit your Hyprland.
+--   plain blur    "kawase", the cheapest: in the battery saver power mode (the file glass-lite), on battery if you turned on
+--                 whiteout-battery (the file battery-glass), and all the time after "whiteout-ice glass off" (glass-off).
+local state = (os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. "/.local/state")) .. "/whiteout/"
+local function noted(name)
+    local file = io.open(state .. name, "r")
+    if file then
+        file:close()
     end
+    return file ~= nil
 end
 local pane = ok and type(colors) == "table" and colors.glass or { tint = "rgba(eef5ff14)", brightness = 1.0 }
+local acrylic
+if noted("glass-own") then
+    acrylic = {
+        clarity    = 0.25,   -- how much of the sharp background shows through the frost (0 = only blur, 1 = clear glass)
+        refraction = 48,     -- the farthest the glass may bend a ray, in pixels (48 is the most Hyprland allows)
+        bulb       = 26,     -- how wide the polished round edge is, in pixels
+        aberration = 0.05,   -- the faint color split at the edge (0 to 0.25)
+        tint       = pane.tint,
+    }
+else
+    -- Hyprland's glass bends light outwards, so a strong edge would show a pale frame around every window: keep it gentle
+    acrylic = { clarity = 0.25, refraction = 12, bulb = 36, aberration = 0.02, tint = (pane.tint:gsub("%x%x%)$", "14)")) }
+end
 
 hl.config({
     general = {
@@ -67,21 +81,14 @@ hl.config({
         -- What is behind anything see-through (kitty, the bar, menus, notifications, the launcher).
         blur = {
             enabled    = true,
-            variant    = GLASS,
-            size       = 8,       -- more size and passes = softer, but more work for the graphics chip
-            passes     = 3,
+            variant    = (noted("glass-lite") or noted("battery-glass") or noted("glass-off")) and "kawase" or "acrylic",
+            size       = 6,       -- more size and passes = softer, but more work for the graphics chip
+            passes     = 2,
             noise      = 0.02,    -- a little grain so the glass does not look like flat paint
             contrast   = 0.9,
             brightness = pane.brightness,   -- black mode dims what is behind, so text stays readable on a bright wallpaper
             vibrancy   = 0.25,
-
-            acrylic = {
-                clarity    = 0.22,   -- how much sharp background shows through the frost (0 = only blur, 1 = clear glass)
-                refraction = 40,     -- how far the edge bends the background, in pixels (0 to 48)
-                bulb       = 40,     -- how wide the curved edge is, in pixels
-                aberration = 0.10,   -- the faint color split at the edge (0 to 0.25)
-                tint       = pane.tint,
-            },
+            acrylic    = acrylic,
 
             popups    = true,    -- right-click menus and dropdowns of apps get glass too
             popups_ignorealpha = 0.2,
