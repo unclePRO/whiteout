@@ -41,25 +41,15 @@
     "edgeOpacity": 0.85
   },
   "glass": {
-    "terminalOpacity": 0.5,
+    "terminalOpacity": 0.35,
+    "plainOpacity": 0.62,
     "tint": "#E1F0FC",
-    "tintAlpha": "78",
+    "tintAlpha": "52",
     "brightness": 1.0,
-    "texture": "ice-white.png",
-    "launcherAlpha": "d6",
-    "ice": {
-      "crack": "#FFFFFF",
-      "glow": "#86BFEF",
-      "shade": "#18527F",
-      "frost": "#F2F9FF",
-      "tint": "#A9CDEA",
-      "spec": "#FFFFFF",
-      "strength": 1.15,
-      "plates": 0.7,
-      "sheen": 1.0,
-      "body": "#C2D8E8",
-      "pane": 0.3
-    }
+    "edge": 0.9,
+    "cracks": 1.0,
+    "light": "#FFFFFF",
+    "launcherAlpha": "d6"
   },
   "terminal": {
     "color0": "#0B1620",

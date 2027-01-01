@@ -95,24 +95,14 @@ def load_palette(mode: str) -> dict:
     for key in ("launcherAlpha", "tintAlpha"):
         if key in glass and not re.fullmatch(r"[0-9a-fA-F]{2}", str(glass[key])):
             die(f"{path}: glass.{key} = {glass[key]!r} must be two hex digits, like \"d6\"")
-    if "tint" in glass and not (isinstance(glass["tint"], str) and HEX.match(glass["tint"])):
-        die(f"{path}: glass.tint = {glass['tint']!r} is not a #rrggbb color")
-    light = glass.get("brightness", 1.0)
-    if isinstance(light, bool) or not isinstance(light, (int, float)) or not 0.0 <= light <= 2.0:
-        die(f"{path}: glass.brightness = {light!r} must be a number from 0 to 2")
-    if "texture" in glass and (not isinstance(glass["texture"], str) or "/" in glass["texture"] or not glass["texture"]):
-        die(f"{path}: glass.texture must be a file name in assets/glass, got {glass['texture']!r}")
-    ice = glass.get("ice", {})
-    if not isinstance(ice, dict):
-        die(f"{path}: glass.ice must be a block of settings")
-    for key in ("crack", "glow", "shade", "frost", "tint", "spec", "body"):
-        if key in ice and not (isinstance(ice[key], str) and HEX.match(ice[key])):
-            die(f"{path}: glass.ice.{key} = {ice[key]!r} is not a #rrggbb color")
-    for key, low, high in (("strength", 0.2, 1.5), ("plates", 0.0, 4.0), ("sheen", 0.0, 2.0), ("pane", 0.0, 0.6)):
-        if key in ice:
-            value = ice[key]
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
-                die(f"{path}: glass.ice.{key} = {value!r} must be a number from {low} to {high}")
+    for key in ("tint", "light"):
+        if key in glass and not (isinstance(glass[key], str) and HEX.match(glass[key])):
+            die(f"{path}: glass.{key} = {glass[key]!r} is not a #rrggbb color")
+    for key, low, high in (("brightness", 0.0, 2.0), ("edge", 0.0, 1.5), ("cracks", 0.0, 1.5),
+                           ("terminalOpacity", 0.0, 1.0), ("plainOpacity", 0.0, 1.0)):
+        value = glass.get(key, low)
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+            die(f"{path}: glass.{key} = {value!r} must be a number from {low:g} to {high:g}")
     return data
 
 
@@ -193,18 +183,18 @@ def run_quiet(cmd: list) -> None:
 
 
 def sync_ice() -> None:
-    """Point every open terminal at the ice picture of the new mode (a quick job: the pictures are drawn ahead)."""
+    """The glass follows the palettes. Nothing to do on a simple mode switch: one glass has the settings of both modes."""
     ice = Path(__file__).resolve().parent / "whiteout-ice"
     if ice.is_file():
         try:
             subprocess.run([sys.executable, "-I", str(ice), "sync"], stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL, timeout=30)
+                           stderr=subprocess.DEVNULL, timeout=60)
         except (OSError, subprocess.SubprocessError):
             pass
 
 
 def reload_apps() -> None:
-    sync_ice()  # before kitty reloads, so one reload brings the colors and the picture
+    sync_ice()  # before kitty reloads, so one reload brings everything
     if shutil.which("pkill"):
         run_quiet(["pkill", "-USR1", "-x", "kitty"])  # kitty reloads its config on SIGUSR1
     if shutil.which("hyprctl") and os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
@@ -230,9 +220,6 @@ def check() -> None:
         if isinstance(dest, dict) and set(dest) != set(MODES):
             die(f"targets.json: '{name}' needs exactly the modes white and black")
     for m in MODES:
-        texture = palettes[m].get("glass", {}).get("texture")
-        if texture and not (repo_root() / "assets" / "glass" / texture).is_file():
-            die(f"{m}: the ice picture assets/glass/{texture} is missing")
         for tpl in templates():
             render_template(tpl.read_text(), context(palettes[m]), f"{m}/{tpl.name}")
     print(f"ok: {len(a)} keys per palette, {len(templates())} templates render in both modes")

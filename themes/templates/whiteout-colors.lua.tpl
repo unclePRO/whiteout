@@ -30,7 +30,7 @@ return {
     warning    = "{{ colors.warning | nohash }}",
     danger     = "{{ colors.danger | nohash }}",
   },
-  -- the liquid glass behind windows (modules/look.lua)
+  -- the tint of the glass, and how much of the light behind it gets through (modules/look.lua)
   glass = {
     tint       = "rgba({{ glass.tint | nohash }}{{ glass.tintAlpha }})",
     brightness = {{ glass.brightness }},

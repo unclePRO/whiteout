@@ -20,7 +20,7 @@ ShellRoot {
     PowerMenu {}
     // Holds the screen still while a screenshot region is picked (see bin/whiteout-screenshot).
     Freeze {}
-    // Hands the battery saver state to the terminals' ice pictures (see bin/whiteout-ice).
+    // Tells the glass when the battery saver starts or ends (see bin/whiteout-ice).
     IceSync {}
     // Tells whiteout-battery about the charger (see bin/whiteout-battery).
     BatterySync {}

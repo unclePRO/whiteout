@@ -99,6 +99,9 @@ def sync(battery=None, performance=None, again=False) -> None:
         GLASS.unlink(missing_ok=True)
     if os.environ.get("HYPRLAND_INSTANCE_SIGNATURE"):
         subprocess.run(["hyprctl", "reload"], capture_output=True, timeout=10, check=False)
+        ice = Path(__file__).resolve().parent / "whiteout-ice"      # terminals are more solid over the light glass
+        if ice.is_file():
+            subprocess.run([sys.executable, "-I", str(ice), "sync", "--reload"], capture_output=True, timeout=60, check=False)
 
 
 def write_root(pairs: list) -> bool:

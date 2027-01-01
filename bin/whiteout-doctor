@@ -263,22 +263,15 @@ def check_files(r: Report) -> None:
     if Path("/usr/lib64/qt6/plugins").is_dir() and not plugins:
         r.warn("Qt's GTK plugin (libqgtk3.so) is missing, so plain Qt apps keep their own colors", "sudo dnf install qt6-qtbase-gui")
 
-    colors = STATE / "kitty-colors.conf"
-    if colors.is_file():
-        found = re.search(r"^background_image\s+(\S.*)$", colors.read_text(), re.M)
-        if found:
-            picture = Path(found.group(1).strip()).expanduser()
-            if picture.is_file():
-                r.ok("kitty ice picture")
-            else:
-                r.warn(f"kitty's ice picture is missing ({tilde(picture)})", REINSTALL)
-        if re.search(r"^include\s+\$WHITEOUT_ICE_CONF\s*$", colors.read_text(), re.M):
-            try:
-                import PIL  # noqa: F401  (only a check that it can be imported)
-                r.ok("ice engine (Pillow) for the random cracks")
-            except ImportError:
-                r.warn("Pillow is not installed, so terminals cannot get their own random cracks",
-                       "sudo dnf install python3-pillow")
+    glass = HOME / ".local/bin/whiteout-ice"
+    if not os.environ.get("HYPRLAND_INSTANCE_SIGNATURE") or not glass.is_file():
+        pass        # the glass lives in a running Hyprland
+    elif (found := re.search(r"^glass:\s+(.*)$", run_text([str(glass), "status"]), re.M)) is None:
+        r.warn("whiteout-ice does not answer", REINSTALL)
+    elif "not loaded" in found.group(1):
+        r.warn("Whiteout's glass is not loaded yet", "whiteout-ice sync")
+    else:
+        r.ok(f"glass: {found.group(1)}")
 
     if WALLPAPERS.is_dir() and any(p.suffix.lower() in IMAGE_EXT for p in WALLPAPERS.iterdir()):
         r.ok(f"wallpapers in {tilde(WALLPAPERS)}")
