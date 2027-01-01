@@ -7,48 +7,52 @@
 
 # Terminal
 
-*Glass, cracked ice, readable colors, and a prompt that tells you what matters.*
+*Real glass, one fine crack, readable colors, and a prompt that tells you what matters.*
 
-Whiteout's terminal is **kitty**. `Super` + `Q` opens it with `whiteout-terminal`, which gives every window its own look.
+Whiteout's terminal is **kitty**. `Super` + `Q` opens it.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/terminal-black.webp"><img alt="A glass terminal with cracked ice in the corners" src="images/terminal-white.webp" width="800"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="images/terminal-black.webp"><img alt="A glass terminal" src="images/terminal-white.webp" width="800"></picture></p>
 
-## Glass and ice
+## Glass and cracks
 
-The window is see-through glass: Hyprland blurs whatever is behind it. On top of the glass, kitty draws a picture of cracked ice that is **clear in the middle** (so text stays easy to read) and icy at the corners and sides, with soft, uneven light in the pane.
+Every terminal is a pane of liquid glass. Hyprland draws it live, so it always shows what is really behind the window.
 
-- **Every window gets its own cracks.** The pictures are drawn on your computer by `whiteout-ice`, so no two windows look the same, and the light falls differently in each. The cracks behave like real ones: they taper to a hair at the tip, and a younger crack stops where it meets an older one.
-- **The picture follows the mode.** White mode has white and blue frost. Black mode has dim, cool teal cracks that stay out of the way of the green text.
-- **Opening a terminal never waits.** A few pictures are drawn ahead of time in the background, at the lowest priority. Drawing one takes about a second of one processor core. It happens right after you open a terminal, then nothing runs until the next one.
-- **Battery saver turns the ice off.** In the saver power mode (the leaf button in the bar's battery menu) windows get a plain blur and nothing else is drawn. Switch back to balanced or performance and the cracks return, in windows that are already open too.
-- **No Pillow, no random cracks.** The random pictures need `python3-pillow` (the installer adds it). Without it, windows use the two stored pictures in `assets/glass/`.
+- **The edge bends the light.** It is polished round, so it bends what is behind it inwards, like the rim of a thick pane. One lamp, up on the left of the screen, shines on it.
+- **One crack, the way cold makes it.** Glass that cracks from cold gets a single fine line. It starts square to the edge, runs far, bends gently, and forks late or not at all. (The spider web comes from a hit.)
+- **Nothing covers your text.** The glass is the same on both sides of the line. Where the crack leans over you see its face: a small mirror that glints only where it turns to the lamp.
+- **Every window gets another crack,** most often at the bottom right, where a terminal stays empty the longest. At every login they are new.
+- **Battery saver turns it off.** In the saver power mode (the leaf button in the bar's battery menu) there is only a plain blur, and the terminals get more solid so text stays readable. The glass comes back when you leave it.
 
 ```bash
-whiteout-ice status        # mode, power profile, whether the ice is on, how many pictures are ready
-whiteout-ice render --mode black --out ice.png    # draw one picture to look at (the same --seed gives the same cracks)
+whiteout-ice cracks off    # clean glass without cracks ("on" brings them back)
+whiteout-ice new           # other cracks, also in the terminals that are open
+whiteout-ice glass off     # only a plain blur, all the time, for a slow graphics chip
+whiteout-ice status        # what is on right now, and why
 ```
 
 ### Make it quieter or stronger
 
-The ice has its own block in each palette (`glass.ice` in `themes/white.json` and `themes/black.json`):
+The glass has its own block in each palette (`glass` in `themes/white.json` and `themes/black.json`):
 
 | Key | Range | What it changes |
 | --- | --- | --- |
-| `strength` | 0.2 to 1.5 | How strong the cracks are. Lower is quieter |
-| `plates` | 0 to 4 | How visible the lighter and darker pieces of ice are |
-| `sheen` | 0 to 2 | How strong the light in the glass is. `0` turns it off |
-| `pane` | 0 to 0.6 | How solid the pane itself is |
-| `crack`, `glow`, `shade`, `frost`, `tint`, `spec`, `body` | `#rrggbb` | The colors of the cracks, their glow, shadow, frost, the tint of the pieces, the light, and the pane |
+| `cracks` | 0 to 1.5 | How strong the cracks are. `0` is clean glass in that mode |
+| `edge` | 0 to 1.5 | How bright the polished edge is |
+| `light` | `#rrggbb` | The color of the light on the edge and in the cracks |
+| `terminalOpacity` | 0 to 1 | How solid the terminals are. Lower shows more of what is behind them |
+| `plainOpacity` | 0 to 1 | The same when there is only a plain blur |
+| `tint`, `tintAlpha` | `#rrggbb`, two hex digits | The color of the glass and how strong it is |
+| `brightness` | 0 to 2 | How much of the light behind it gets through |
 
-After a change, run `whiteout-theme render`. New windows pick it up; the pictures already drawn are replaced in the background.
+After a change, run `whiteout-theme render`. Terminals that are open follow at once.
 
-To turn the ice off for good, put this in your own `~/.config/kitty/kitty.conf`, below the Whiteout lines:
+`Ctrl` + `Shift` + `A` then `M` or `L` makes the current window more solid or more glassy; `1` resets.
 
-```
-background_image none
-```
+### How it gets there
 
-How see-through the window is: `glass.terminalOpacity` in the palettes (0.5 white, 0.56 black). `Ctrl` + `Shift` + `A` then `M` or `L` makes the current window more opaque or more glassy; `1` resets.
+Hyprland draws glass with a small program for the graphics chip, a shader, and it can load changed shaders while it runs. At login `whiteout-ice` takes the glass shader out of your own Hyprland, replaces one function in it with [`assets/glass/whiteout.glsl`](../assets/glass/whiteout.glsl), lets your graphics driver test the result, and loads it. Nothing of Hyprland is changed on disk, and nothing keeps running.
+
+If an update of Hyprland draws glass in another way, its own glass simply stays, and `whiteout-ice status` says why.
 
 ## Colors
 

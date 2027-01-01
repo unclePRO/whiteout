@@ -25,8 +25,8 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 ## What you get
 
 - A thin top bar: apps menu, workspaces, the song that is playing, clock with a calendar and events, tray, CPU, Wi-Fi, Bluetooth (with pairing), sound, battery, brightness and a notification center
-- Liquid glass on the bar, the terminal, the launcher and the notifications: frosted, with edges that bend what is behind them
-- A glass terminal with its own random cracked ice in every window, readable colors and a prompt that shows git, errors and slow commands
+- Liquid glass from its own shader: clear and lightly frosted, with a polished edge that bends what is behind it
+- A glass terminal with one fine crack of its own in every window, readable colors and a prompt that shows git, errors and slow commands
 - A themed launcher and a popup for volume and brightness keys
 - A wallpaper picker, with a separate wallpaper for each mode
 - A lock screen with your picture that slowly freezes over until the screen turns off, and melts when you touch something
@@ -41,9 +41,9 @@ Whiteout is a desktop for Fedora built on Hyprland and Quickshell. It has two lo
 
 These pictures follow your GitHub theme. [Switch it](https://github.com/settings/appearance) to see the other mode.
 
-| Every terminal has its own cracks | The lock screen freezes over |
+| Every terminal has its own crack | The lock screen freezes over |
 | :---: | :---: |
-| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/terminal-black.webp"><img alt="A terminal with cracked ice in its corners" src="docs/images/terminal-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/lock-screen-black.webp"><img alt="Frost grows over the lock screen until it is dark" src="docs/images/lock-screen-white.webp" width="400"></picture> |
+| <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/terminal-black.webp"><img alt="A glass terminal with a fine crack" src="docs/images/terminal-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/lock-screen-black.webp"><img alt="Frost grows over the lock screen until it is dark" src="docs/images/lock-screen-white.webp" width="400"></picture> |
 | **Apps follow the mode** | **Power menu** |
 | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/files-black.webp"><img alt="The file manager in the colors of the mode" src="docs/images/files-white.webp" width="400"></picture> | <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/power-black.webp"><img alt="The power menu with five glass tiles" src="docs/images/power-white.webp" width="400"></picture> |
 | **Tiled windows** | **Launcher** |
@@ -71,7 +71,7 @@ Then log out and choose **Hyprland** on the login screen. The [install guide](do
 | [Install](docs/installation.md) | Requirements, installer options, update, undo |
 | [Keys](docs/keybinds.md) | Every shortcut |
 | [Bar](docs/bar.md) | What each part of the bar does |
-| [Terminal](docs/terminal.md) | Cracked ice, colors, font, the prompt |
+| [Terminal](docs/terminal.md) | Glass, cracks, colors, font, the prompt |
 | [Your settings](docs/your-settings.md) | Your browser, shortcuts, gaps and idle times, safe from updates |
 | [Theming](docs/theming.md) | Palettes, modes, adding an app |
 | [Wallpapers](docs/wallpapers.md) | The picker and per-mode wallpapers |

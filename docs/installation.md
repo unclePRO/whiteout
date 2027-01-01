@@ -90,11 +90,11 @@ It runs these steps in order. Each one is safe to run again.
 | `~/.config/quickshell/whiteout/` | The bar and the notification popups |
 | `~/.config/systemd/user/whiteout-session.target` | The session target that the desktop portals need |
 | `~/.local/bin/` | The `whiteout-*` commands |
-| `~/.local/share/whiteout/` | The scripts, themes, ice pictures (`assets/glass`) and prompt (`shell/`) the commands run from |
+| `~/.local/share/whiteout/` | The scripts, themes, glass (`assets/glass`) and prompt (`shell/`) the commands run from |
 | `~/.local/share/fonts/whiteout/` | The bar's number font |
 | `~/.config/kitty/` | `whiteout.conf`, and two `include` lines added to your `kitty.conf` |
 | `~/.bashrc` | One line that loads the prompt in kitty. Removed by `--uninstall` |
-| `~/.cache/whiteout/` | The ice pictures for your terminals and the frost for the lock screen (up to about 200 MB). Only a cache; `--uninstall` removes it |
+| `~/.cache/whiteout/` | The frost for the lock screen. Only a cache; `--uninstall` removes it |
 | `~/.local/share/themes/Whiteout-*` | The GTK colors of the two modes |
 | `~/.config/gtk-4.0/gtk.css` | One line that loads the colors, only while you are in Hyprland |
 | `~/.config/autostart/whiteout-apps-off.desktop` | Puts your own app settings back when you log in to another desktop |
@@ -127,7 +127,7 @@ The installer reads the lists in `packages/`:
 | List | Contents |
 | --- | --- |
 | `copr.list` | Hyprland, hyprlock, hypridle, hyprpaper, the polkit agent, the portal, satty and Quickshell, from the COPR |
-| `fedora.list` | kitty, JetBrains Mono, python3-pillow (ice, lock screen frost and screenshot freeze), the adw-gtk3 theme, Papirus icons, the Breeze cursor, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
+| `fedora.list` | kitty, JetBrains Mono, python3-pillow (lock screen frost and screenshot freeze), the adw-gtk3 theme, Papirus icons, the Breeze cursor, fuzzel, grim, slurp, cliphist, brightnessctl, playerctl, upower, NetworkManager and the other tools the bar and scripts use |
 | `optional.list` | The file manager (Dolphin), the Breeze style for it, the volume mixer (pavucontrol), and fastfetch for the [penguin](terminal.md#the-penguin). Skipped with `--minimal` |
 
 > [!NOTE]

@@ -205,17 +205,19 @@ busctl --user status org.freedesktop.Notifications | grep -E "^(PID|Comm)"
 
 Then test with `notify-send "Hello" "test"`.
 
-## The terminal has no cracked ice
+## The terminal has no crack, or other glass
 
-Run `whiteout-ice status`. It tells you the mode, the power profile and whether the ice is on.
+Run `whiteout-ice status`. The first line says which glass is on.
 
 | It says | Do this |
 | --- | --- |
-| `ice is off (battery saver)` | Intended: the saver power mode turns the ice off. Choose balanced in the bar's battery menu |
-| Pillow is missing (also in `whiteout-doctor`) | `sudo dnf install python3-pillow`, then `bash install.sh --only theme` |
-| `ice is on`, but still nothing | `grep -E "include\|background_image" ~/.config/kitty/kitty.conf ~/.local/state/whiteout/kitty-colors.conf`. Make sure `kitty.conf` includes both Whiteout files and has no `background_image none` of your own. Open the terminal with `Super` + `Q`; a kitty started another way (a launcher entry, `kitty` in a shell) gets the stored picture instead of its own |
+| `plain blur (battery saver)` | Intended: the saver power mode turns the glass off. Choose balanced in the bar's battery menu |
+| `plain blur (whiteout-battery, ...)` | Intended too: you turned on [savings for battery](battery.md) |
+| `Hyprland's own, because ...` | Whiteout's glass does not fit your Hyprland or your graphics driver, so Hyprland's own glass is used. Everything works, only without cracks. This can happen after an update of Hyprland: look for an update of Whiteout, or open an issue with that line |
+| `not loaded yet` | `whiteout-ice sync` |
+| `Whiteout's own`, but still no crack | `whiteout-ice cracks on`, then `whiteout-ice new` |
 
-The cracks are too strong or cover your text? Lower `strength` and `sheen` in `glass.ice` (see [Terminal](terminal.md#make-it-quieter-or-stronger)).
+The cracks are in your way? `whiteout-ice cracks off`, or make them [quieter](terminal.md#make-it-quieter-or-stronger).
 
 ## The prompt shows boxes, or is not there
 

@@ -74,7 +74,7 @@ Portals need systemd's `graphical-session.target`, which Hyprland does not start
 
 ## Glass
 
-Whiteout uses Hyprland's liquid glass, the `acrylic` blur: what is behind a window is frosted, and the edges bend it like the rim of a thick pane. White mode tints the glass icy blue; black mode dims what is behind it, so text stays readable on a bright wallpaper.
+Whiteout has its own liquid glass: what is behind a window is lightly frosted, and the polished edge bends it inwards like the rim of a thick pane. White mode tints the glass icy blue; black mode dims what is behind it, so text stays readable on a bright wallpaper. How it gets into Hyprland, and how to change it, is on the [Terminal](terminal.md#glass-and-cracks) page.
 
 In the battery saver power mode the glass changes to a plain, cheaper blur by itself, and back when you leave saver. With [`whiteout-battery on`](battery.md) that also happens whenever you run on battery.
 
@@ -82,7 +82,7 @@ In the battery saver power mode the glass changes to a plain, cheaper blur by it
 | --- | --- | --- |
 | The bar | Slightly see-through in both modes | `shell.barOpacity` in the palettes |
 | Notification popups | Translucent cards | `rules.lua` (layer rule) |
-| kitty | Terminal opacity, plus a cracked-ice picture (see [Terminal](terminal.md)) | `glass.terminalOpacity` in the palettes (0.5 white, 0.56 black) |
+| kitty | Terminal opacity, and a [crack](terminal.md#glass-and-cracks) of its own in the glass | `glass.terminalOpacity` in the palettes (0.35) |
 | Launcher | A translucent fuzzel window | `glass.launcherAlpha` in the palettes |
 | Other apps | A window rule per app | The `glass_apps` list in `config/hypr/modules/rules.lua` |
 
@@ -106,13 +106,13 @@ The blur is in `config/hypr/modules/look.lua`:
 
 | Setting | Value | Meaning |
 | --- | --- | --- |
-| `size`, `passes` | 8, 3 | Softer when higher, but more work for the graphics chip |
-| `clarity` | 0.22 | How much sharp background shows through the frost. 0 is only blur, 1 is clear glass |
-| `refraction` | 40 | How far the edge bends the background, in pixels (0 to 48) |
-| `bulb` | 40 | How wide the curved edge is, in pixels |
-| `aberration` | 0.10 | The faint color split at the edge (0 to 0.25) |
+| `size`, `passes` | 6, 2 | Softer when higher, but more work for the graphics chip |
+| `clarity` | 0.25 | How much sharp background shows through the frost. 0 is only blur, 1 is clear glass |
+| `refraction` | 48 | The farthest the glass may bend a ray, in pixels (48 is the most Hyprland allows) |
+| `bulb` | 26 | How wide the polished round edge is, in pixels |
+| `aberration` | 0.05 | The faint color split at the edge (0 to 0.25) |
 
-For plain frosted blur all the time, set `GLASS = "kawase"` near the top of the file. The tint and brightness are per mode: `tint`, `tintAlpha` and `brightness` in the `glass` block of the palettes.
+For a plain frosted blur all the time, run `whiteout-ice glass off` (`on` brings the glass back).
 
 ## App colors
 

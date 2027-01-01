@@ -36,7 +36,7 @@ themes/black.json ─┘   (targets.json)        ├─ bar, launcher, notificat
 ## What a switch does
 
 1. Writes the generated config files (table below).
-2. Reloads the terminal (kitty) and gives every open terminal the ice picture of the new mode, reloads Hyprland and the bar (the bar watches its color file and recolors itself).
+2. Reloads the terminal (kitty), Hyprland with the glass, and the bar (the bar watches its color file and recolors itself).
 3. Applies the wallpaper saved for the new mode, and draws the [lock screen](lock-screen.md) frost for it in the background if it is not there yet.
 4. Gives GTK apps the colors, icons and cursor of the new mode (`whiteout-apps on`, see [App colors](desktop.md#app-colors)).
 
@@ -85,7 +85,7 @@ Each palette also has these blocks. Open `themes/white.json` to see the full fil
 | `meta` | Name, light or dark, and the GTK theme, icons and cursor of the mode |
 | `shell` | The bar: `barOpacity`, `shadowColor`, `shadowOpacity`, `edgeColor`, `edgeOpacity` |
 | `bar` | The bar's own colors: `top` and `bottom` of the pane, text, accent and status colors. The lock screen uses them too |
-| `glass` | `tint`, `tintAlpha` and `brightness` of the liquid glass (see [Desktop](desktop.md#glass)), `terminalOpacity` (how see-through kitty is), `launcherAlpha` (the launcher), and the `ice` block with the cracks' colors, `strength`, `plates` and `sheen` (see [Terminal](terminal.md#make-it-quieter-or-stronger)) |
+| `glass` | The liquid glass: its tint, its edge, the cracks, and how solid the terminals are (see [Terminal](terminal.md#make-it-quieter-or-stronger)). `launcherAlpha` is how solid the launcher is |
 
 To make the bar more or less see-through, change `barOpacity` in `shell` (0.86 in white mode, 0.93 in black mode; 1.0 is solid).
 

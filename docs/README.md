@@ -18,7 +18,7 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 | Install Whiteout | [Install](installation.md) |
 | See every keyboard shortcut | [Keys](keybinds.md) |
 | Learn what each part of the bar does | [Bar](bar.md) |
-| Change the terminal: cracked ice, font, colors, prompt | [Terminal](terminal.md) |
+| Change the terminal: glass, cracks, font, colors, prompt | [Terminal](terminal.md) |
 | Use another browser, change shortcuts, gaps or idle times | [Your settings](your-settings.md) |
 | Change colors, or add a new app to the theme | [Theming](theming.md) |
 | Change or add wallpapers | [Wallpapers](wallpapers.md) |
@@ -39,7 +39,7 @@ Whiteout is a Hyprland setup for Fedora with two modes: **white** (frozen Antarc
 - [Bar](bar.md): the top bar, its dropdowns, calendar, notifications, volume popup and the processor chip
 
 **Customize**
-- [Terminal](terminal.md): glass and cracked ice, colors, font, the prompt
+- [Terminal](terminal.md): glass and cracks, colors, font, the prompt
 - [Your settings](your-settings.md): files for your own changes that updates never touch
 - [Theming](theming.md): how the two modes work, palettes, adding your own app or color
 - [Wallpapers](wallpapers.md): the wallpaper folder, the picker, per-mode wallpapers
@@ -71,7 +71,7 @@ Whiteout's commands start with `whiteout-`. Most of them already have a key or a
 | `whiteout-clipboard` | Open the clipboard history | [Desktop](desktop.md#clipboard-history) |
 | `whiteout-apps` | Give GTK apps the Whiteout look, or take it back | [Desktop](desktop.md#app-colors) |
 | `whiteout-osd` | Change volume or brightness and show the popup | [Bar](bar.md#volume-and-brightness-popup) |
-| `whiteout-terminal`, `whiteout-ice` | Open kitty with its own ice, and draw the ice | [Terminal](terminal.md#glass-and-ice) |
+| `whiteout-terminal`, `whiteout-ice` | Open kitty, and the glass with its cracks | [Terminal](terminal.md#glass-and-cracks) |
 | `whiteout-doctor` | Check the installation | [Help](troubleshooting.md#check-everything-at-once) |
 | `whiteout-cpu-temp` | Find the temperature sensor, for the bar | |
 

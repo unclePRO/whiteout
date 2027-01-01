@@ -31,7 +31,7 @@ whiteout/
 │   └── systemd/user/   whiteout-session.target
 ├── shell/              prompt.bash, the kitty prompt
 ├── assets/fonts/       fonts we ship, with their licenses
-├── assets/glass/       the stored ice pictures (the fallback)
+├── assets/glass/       the glass: a shader that whiteout-ice loads into Hyprland
 ├── wallpapers/         default wallpapers and their credits
 ├── extras/battery/     check.sh, measures the power use (run by hand, not installed)
 ├── docs/               these pages
@@ -128,9 +128,9 @@ Names and artwork in Whiteout are original. The default wallpapers are free phot
 - [x] Bar: apps menu, workspaces, clock, tray, processor chip, Wi-Fi, Bluetooth, sound, battery with brightness, theme toggle, notification center
 - [x] Glass for the bar, kitty and chosen apps; one window alone has no gaps or border
 - [x] Bar: clock calendar with events, Bluetooth pairing, volume and brightness popup, launcher styling
-- [x] Terminal: random cracked ice for every window (off in battery saver), glass sheen, contrast-fitted colors, prompt
+- [x] Terminal: contrast-fitted colors, prompt, a fine crack of its own in every window
 - [x] Screenshots that freeze the screen first
-- [x] Liquid glass, with a plain blur in battery saver; bar colors that match the ice in both modes
+- [x] Liquid glass from our own shader, with a plain blur in battery saver; bar colors that match the ice in both modes
 - [x] GTK, Qt, KDE, icon and cursor theming, only inside Hyprland
 - [x] Lock screen with frost that grows until the screen turns off
 - [x] Full-screen glass power menu, and the rockhopper logo
