@@ -175,9 +175,11 @@ install_tree() { # srcdir destdir [mode]
   local src=$1 dest=$2 mode=${3:-0644} f n0=$COUNT_NEW u0=$COUNT_UPD s0=$COUNT_SAME
   [[ -d $src ]] || die "Missing folder in the repository: $src"
   TREE_QUIET=1
+  # Sub-folders first: hyprland.lua loads the files in modules/, and Hyprland reads it again the moment it changes.
   while IFS= read -r -d '' f; do
     install_file "$f" "$dest/${f#"$src"/}" "$mode"
-  done < <(find "$src" -type f ! -name '.gitkeep' ! -name '*.pyc' ! -path '*/__pycache__/*' -print0 | LC_ALL=C sort -z)
+  done < <(find "$src" -type f ! -name '.gitkeep' ! -name '*.pyc' ! -path '*/__pycache__/*' -printf '%d %p\0' |
+    LC_ALL=C sort -z -k1,1nr -k2 | cut -z -d' ' -f2-)
   TREE_QUIET=0
   prune_tree "$src" "$dest"
   local msg
@@ -232,6 +234,19 @@ claim_generated() { # path
   if ! manifest_has gen "$p"; then
     manifest_add gen "$p"
   fi
+}
+
+# Older versions drew the cracks as pictures and kept them in a cache. Nothing of yours is in there.
+clear_ice_cache() {
+  [[ -d $ICE_CACHE ]] || return 0
+  if (( DRY_RUN )); then
+    would "remove the old crack pictures in $(tilde "$ICE_CACHE")"
+    return 0
+  fi
+  find "$ICE_CACHE" -type f \( -name '*.png' -o -name '.*.tmp' -o -name look \) -delete
+  find "$ICE_CACHE" -depth -type d -empty -delete
+  rmdir -- "${ICE_CACHE%/*}" 2>/dev/null || true # ~/.cache/whiteout, if nothing else is in it
+  info "removed     the old crack pictures ($(tilde "$ICE_CACHE"))"
 }
 
 # Make sure a file contains a line; add it at the end if not.

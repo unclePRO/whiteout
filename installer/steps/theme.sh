@@ -39,15 +39,6 @@ theme_run() {
   fi
   ok "${result##*$'\n'}"
 
-  # The terminals draw a new random ice picture for every window. Draw the first few now, so the first terminal is instant.
-  if python3 -c 'import PIL' 2>/dev/null; then
-    info "drawing the first ice pictures for the terminal (a few seconds)"
-    if python3 -I "$REPO_DIR/bin/whiteout-ice" fill --now; then
-      ok "ice pictures ready"
-    else
-      warn "could not draw the ice pictures now; the terminal draws them when you open it"
-    fi
-  else
-    warn "python3-pillow is not installed, so terminals will not get random ice cracks (sudo dnf install python3-pillow)"
-  fi
+  # Left over from before the glass moved into Hyprland: the cracks were pictures, drawn ahead into a cache.
+  clear_ice_cache
 }

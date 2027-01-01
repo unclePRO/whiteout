@@ -84,16 +84,13 @@ uninstall_line() { # file text: a line the installer added to your file
   info "removed line $(tilde "$f")"
 }
 
-uninstall_ice_cache() { # the pictures whiteout-ice drew for the terminals: only a cache, nothing of yours
-  [[ -d $ICE_CACHE ]] || return 0
+uninstall_glass() { # a running Hyprland still has our glass loaded: give it its own again
+  [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] && have hyprctl || return 0
   if (( DRY_RUN )); then
-    would "remove the drawn ice pictures in $(tilde "$ICE_CACHE")"
+    would "give Hyprland its own glass back"
     return 0
   fi
-  find "$ICE_CACHE" -type f \( -name '*.png' -o -name '.*.tmp' -o -name look \) -delete
-  find "$ICE_CACHE" -depth -type d -empty -delete
-  rmdir -- "$(dirname -- "$ICE_CACHE")" 2>/dev/null || true # ~/.cache/whiteout, if nothing else is in it
-  info "removed     the drawn ice pictures ($(tilde "$ICE_CACHE"))"
+  timeout 15 hyprctl reloadshaders >/dev/null 2>&1 || true
 }
 
 uninstall_lock_cache() { # the frost pictures whiteout-lock drew: only a cache
@@ -155,7 +152,8 @@ uninstall_run() {
     esac
   done < <(tac -- "$MANIFEST")
 
-  uninstall_ice_cache
+  clear_ice_cache
+  uninstall_glass
   uninstall_lock_cache
 
   if (( ! DRY_RUN )); then

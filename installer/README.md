@@ -19,7 +19,7 @@ They run in this order. Skip or pick them with `--skip` and `--only`.
 | --- | --- |
 | `preflight` | checks Fedora version, Python, the COPR, and what is missing |
 | `packages` | enables the COPR and installs from `packages/*.list` (asks first) |
-| `commands` | copies the scripts, themes, ice pictures and `shell/` to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
+| `commands` | copies the scripts, themes, the glass and `shell/` to `~/.local/share/whiteout` and puts a launcher for each in `~/.local/bin` |
 | `wallpapers` | creates `~/Pictures/Wallpapers` and `~/Pictures/Screenshots`, adds the defaults if you have no images |
 | `fonts` | installs the fonts in `assets/fonts` for you (`~/.local/share/fonts/whiteout`) |
 | `config` | copies `config/hypr` to `~/.config/hypr` and `config/quickshell` to `~/.config/quickshell`, and adds the autostart entry that puts your app settings back on other desktops |
